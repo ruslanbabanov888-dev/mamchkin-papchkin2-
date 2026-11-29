@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 
 const source = await readFile(new URL('../vip-passes.js', import.meta.url), 'utf8');
+const fixedNow = new Date(2026, 0, 31, 12).getTime();
+class FixedDate extends Date { static now() { return fixedNow; } }
 function boot(seed = {}) {
   const values = new Map(Object.entries(seed));
   const localStorage = {
@@ -10,11 +12,11 @@ function boot(seed = {}) {
     setItem: (key, value) => values.set(key, String(value))
   };
   const window = {};
-  runInNewContext(source, { window, localStorage, Date, Math, JSON, String, Number, Array, Object, Error });
+  runInNewContext(source, { window, localStorage, Date: FixedDate, Math, JSON, String, Number, Array, Object, Error });
   return { api: window.MPVipPasses, values };
 }
 const { api, values } = boot();
-const issued = api.award({ eventId: 'base-round-1', owner: 'Мамчкин', recipient: 'Папчкин', challengeTitle: 'Зеркало', receivedAt: new Date(2026, 0, 31, 12).getTime() });
+const issued = api.award({ eventId: 'base-round-1', owner: 'Мамчкин', recipient: 'Папчкин', challengeTitle: 'Зеркало', receivedAt: fixedNow });
 assert.equal(issued.owner, 'Мамчкин');
 assert.equal(issued.recipient, 'Папчкин');
 assert.equal(issued.usageLimit, 1);
