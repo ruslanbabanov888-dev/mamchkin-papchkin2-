@@ -43,6 +43,8 @@ jobs:
         run: npx cap add android
       - name: Configure Android microphone permissions
         run: node scripts/add-android-audio-permissions.mjs
+      - name: Install Android system document picker bridge
+        run: node scripts/add-android-document-saver.mjs
       - name: Install app launcher icons
         run: node scripts/install-android-icon.mjs
       - name: Sync Capacitor
