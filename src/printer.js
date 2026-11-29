@@ -8,15 +8,30 @@ const DocumentSaver = registerPlugin('DocumentSaver');
 function safeName(value, fallback = 'Семейная книга.zip') {
   return String(value || fallback).replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 100) || fallback;
 }
-function toBase64(value) {
-  let source;
-  if (value instanceof Blob) return value.arrayBuffer().then(buffer => toBase64(new Uint8Array(buffer)));
-  if (value instanceof ArrayBuffer) source = new Uint8Array(value);
-  else if (ArrayBuffer.isView(value)) source = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
-  else source = new TextEncoder().encode(String(value ?? ''));
+async function toBase64(value) {
+  const buffer = value instanceof Blob ? await value.arrayBuffer() : value instanceof ArrayBuffer ? value : ArrayBuffer.isView(value) ? value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength) : new TextEncoder().encode(String(value ?? '')).buffer;
+  const source = new Uint8Array(buffer);
   let binary = '';
   for (let i = 0; i < source.length; i += 0x8000) binary += String.fromCharCode(...source.subarray(i, i + 0x8000));
   return btoa(binary);
+}
+async function writeBlobToCache(blob, fileName) {
+  const path = 'mp-export-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '-' + safeName(fileName);
+  const chunkSize = 512 * 1024;
+  for (let offset = 0; offset < blob.size; offset += chunkSize) {
+    const data = await toBase64(blob.slice(offset, Math.min(offset + chunkSize, blob.size)));
+    if (offset === 0) {
+      await Filesystem.writeFile({ path, data, directory: Directory.Cache, encoding: Encoding.BASE64, recursive: true });
+    } else {
+      await Filesystem.appendFile({ path, data, directory: Directory.Cache, encoding: Encoding.BASE64 });
+    }
+  }
+  const file = await Filesystem.getUri({ path, directory: Directory.Cache });
+  if (!file?.uri) throw new Error('Не удалось подготовить временный файл для Android');
+  return { path, uri: file.uri };
+}
+async function removeCacheFile(path) {
+  try { await Filesystem.deleteFile({ path, directory: Directory.Cache }); } catch (_) {}
 }
 function completeHtmlDocument(input, name = 'Семейная книга') {
   const parsed = new DOMParser().parseFromString(String(input || ''), 'text/html');
@@ -34,20 +49,24 @@ function completeHtmlDocument(input, name = 'Семейная книга') {
   return '<!doctype html>\\n' + parsed.documentElement.outerHTML;
 }
 async function saveBlob(blob, fileName = 'Семейная книга.zip', mimeType = 'application/zip') {
-  if (!(blob instanceof Blob)) throw new TypeError('Ожидался файл для сохранения');
+  if (!(blob instanceof Blob) || !blob.size) throw new TypeError('Ожидался непустой файл для сохранения');
   const name = safeName(fileName);
   if (Capacitor.isNativePlatform()) {
-    const data = await toBase64(blob);
-    const result = await DocumentSaver.saveFile({ fileName: name, mimeType, data });
-    if (!result?.saved || !result.uri || result.bytesWritten !== blob.size) {
-      throw new Error('Android не подтвердил полную запись файла');
+    const cached = await writeBlobToCache(blob, name);
+    try {
+      const result = await DocumentSaver.saveFile({ fileName: name, mimeType, sourceUri: cached.uri, expectedBytes: blob.size });
+      if (!result?.saved || !result.uri || result.bytesWritten !== blob.size) {
+        throw new Error('Android не подтвердил полную запись файла');
+      }
+      return { saved: true, method: 'android-create-document', uri: result.uri, bytesWritten: result.bytesWritten };
+    } finally {
+      await removeCacheFile(cached.path);
     }
-    return { saved: true, method: 'android-create-document', uri: result.uri, bytesWritten: result.bytesWritten };
   }
   if (typeof window.showSaveFilePicker !== 'function') {
     throw new Error('В этом браузере нет системного выбора места сохранения файла. Откройте приложение или используйте поддерживаемый браузер.');
   }
-  const extension = /\.[a-z0-9]+$/i.exec(name)?.[0] || (mimeType === 'application/zip' ? '.zip' : mimeType === 'image/png' ? '.png' : '.html');
+  const extension = /\\.[a-z0-9]+$/i.exec(name)?.[0] || (mimeType === 'application/zip' ? '.zip' : mimeType === 'image/png' ? '.png' : '.html');
   const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: mimeType === 'application/zip' ? 'ZIP-архив' : mimeType === 'image/png' ? 'Изображение PNG' : 'Файл', accept: { [mimeType]: [extension] } }] });
   const writable = await handle.createWritable();
   await writable.write(blob);
@@ -55,12 +74,11 @@ async function saveBlob(blob, fileName = 'Семейная книга.zip', mime
   return { saved: true, method: 'browser-file-picker', name };
 }
 async function shareBlob(blob, fileName = 'Семейная книга.zip', mimeType = 'application/zip') {
-  if (!(blob instanceof Blob)) throw new TypeError('Ожидался файл для отправки');
+  if (!(blob instanceof Blob) || !blob.size) throw new TypeError('Ожидался непустой файл для отправки');
   const name = safeName(fileName);
   if (Capacitor.isNativePlatform()) {
-    const data = await toBase64(blob);
-    const result = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache, encoding: Encoding.BASE64, recursive: true });
-    const shared = await Share.share({ title: name, text: 'Интерактивная семейная книга', files: [result.uri], dialogTitle: 'Поделиться семейной книгой' });
+    const cached = await writeBlobToCache(blob, name);
+    const shared = await Share.share({ title: name, text: mimeType === 'image/png' ? 'VIP-абонемент Мамчкин & Папчкин' : 'Интерактивная семейная книга', files: [cached.uri], dialogTitle: 'Поделиться файлом' });
     return { shared: true, method: 'android-share', activityType: shared?.activityType || null };
   }
   const file = new File([blob], name, { type: mimeType });
