@@ -20,6 +20,7 @@ assert.ok(parsedScripts > 0, 'No inline application scripts were checked');
 
 assert.ok(html.includes('MP_FAMILY_BOOK_V1'), 'Family media/book feature marker is missing');
 assert.ok(html.includes("if(ok&&window.MPVipPasses)") && html.includes("mode:'base'") && html.includes("mode:'waiting'"), 'Successful base and waiting challenges must issue a separate VIP reward');
+assert.ok(html.includes("if(k==='secret'&&ok&&window.MPVipPasses)") && html.includes("eventId:k+"), 'Secret Level wins must use the same event-keyed VIP ledger');
 assert.ok(html.includes('window.MPVipPasses.award') && html.includes('eventId'), 'VIP awards must be linked to unique challenge completion events');
 assert.ok(html.includes('vipPassesHtml()') && html.includes("'VIP-абонементы'"), 'The base Tickets screen must expose the separate issued VIP collection');
 assert.ok(html.includes('respondUse') && html.includes('respondTransfer'), 'VIP use and transfer must require recipient confirmation');
