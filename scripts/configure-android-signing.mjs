@@ -13,6 +13,20 @@ if (!process.env.ANDROID_KEYSTORE_PATH ||
 if (!gradle.includes('buildTypes {')) {
   throw new Error('Could not find Android buildTypes block.');
 }
+const versionName = process.env.APP_VERSION_NAME;
+const versionCode = process.env.APP_VERSION_CODE;
+if (!versionName || !/^\\d+\\.\\d+\\.\\d+([+-][0-9A-Za-z.-]+)?$/.test(versionName)) {
+  throw new Error('APP_VERSION_NAME must be a semantic version such as 1.0.1.');
+}
+if (!versionCode || !/^\\d+$/.test(versionCode)) {
+  throw new Error('APP_VERSION_CODE must be an integer.');
+}
+if (!/versionName\\s+['"][^'"]+['"]/.test(gradle) || !/versionCode\\s+\\d+/.test(gradle)) {
+  throw new Error('Could not find Android versionName/versionCode in build.gradle.');
+}
+gradle = gradle.replace(/versionName\\s+['"][^'"]+['"]/, `versionName "${versionName}"`);
+gradle = gradle.replace(/versionCode\\s+\\d+/, `versionCode ${versionCode}`);
+
 if (gradle.includes('signingConfigs {')) {
   throw new Error('Signing configuration already exists; refusing to duplicate it.');
 }
