@@ -340,13 +340,14 @@ const A={
 hint:n=>M(hint(n)),mt(){AU.mute=!AU.mute;asave();vol();sync();go()},sd(k,v){AU[k]=v;asave();vol();if(k==`mus`&&v)AU.go=1;sync();if(k==`fx`&&v)sfx(`points`)},
 st(){AU.go=1;if(!S.g?.on)A.ng();tab='game';go()},
 ng(){S.pts=[0,0];S.g={on:1,c:null,n:0,rep:0};log('Новая партия',null,'Очки обнулены');save()},
-pw(w){sfx('draw');const g=S.g,c=draw('c');Object.assign(g,{w,c:c.number,fl:0,end:null,done:0,res:null,pick:null,tm:0,na:0});save();go()},
+pw(w){sfx('draw');const g=S.g,c=draw('c');Object.assign(g,{w,c:c.number,eventId:'base-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),fl:0,end:null,done:0,res:null,pick:null,tm:0,na:0});save();go()},
 fl(){const g=S.g;if(g.fl)return;sfx('flip');g.fl=1;g.tm=0;g.end=null;g.na=1;save();go()},
 ts(){const g=S.g,c=card(g.c);if(g.done||!c.timerSeconds||g.tm)return;g.tm=1;g.ln=0;g.end=Date.now()+c.timerSeconds*1000;sfx('tstart');save();if(c.number==21)mic();go()},
 fin(ok){const g=S.g;if(!g||g.done)return;const c=card(g.c);if(c.timerSeconds&&!g.tm)return toast('Сначала запустите таймер');g.done=1;g.na=1;clearInterval(tim);mstop();use(c);let r,m;
  if(ok){S.pts[g.w]++;S.sd[g.w].w++;log(c.title,g.w,'Успех, +1 очко');r=draw('r');use(r);
   if(S.lose===g.w){S.lose=null;m='Эффект награды потерян (карта №50)';log(r.title,g.w,m)}else if(r.number==70){const a=draw('r',[70]),b=a&&draw('r',[70,a.number]);if(b)g.pick=[a.number,b.number];else{use(a);m=grant(a,g.w)}}else m=grant(r,g.w)}
  else{log(c.title,g.w,'Неудача');r=draw('k');use(r);m=grant(r,g.w)}
+ if(ok&&window.MPVipPasses){try{g.eventId=g.eventId||('base-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9));const pass=window.MPVipPasses.award({eventId:g.eventId,mode:'base',owner:S.n[g.w],recipient:S.n[1-g.w],challengeTitle:c.title});m=(m?m+' · ':'')+'Выдан VIP-абонемент №'+pass.id.slice(-6)}catch(error){console.error('VIP award failed',error);m=(m?m+' · ':'')+'VIP-награду не удалось сохранить'}}
  g.res={ok,r:r.number,m};sfx(ok?'success':'fail');if(ok)mus('victory');setTimeout(()=>{if(ok){sfx('points');setTimeout(()=>sfx(r.number>50?'reward':'care'),500)}else sfx('care')},800);g.n++;if(g.n%2==0)g.rep=0;chk();save();go()},
 pk(n){const g=S.g,r=card(n);g.pick=null;use(r);g.res.m=grant(r,g.w);save();go()},
 skip(){const g=S.g;if(!g||g.done)return;const c=card(g.c);use(c,'skip');mstop();log(c.title,g.w,'Пропущена без штрафа');g.c=null;g.n++;if(g.n%2==0)g.rep=0;save();go()},
@@ -568,12 +569,13 @@ else W.tk.push({id:W.seq++,c:n,w,got:Date.now(),days:S.days,s:'a',lg:[[Date.now(
 wlog(c.t,w,m);return m}
 const Wx={
 st(){AU.go=1;if(!W.g||!W.g.on){W.pts=[0,0];W.g={on:1,c:null,n:0,rep:0};wlog('Новая партия',null,'Очки обнулены')}wsave();go()},
-pw(w){sfx('draw');const g=W.g,c=wdraw('c');Object.assign(g,{w,c,fl:0,end:null,done:0,res:null,pick:null,tm:0,na:0});wsave();go()},
+pw(w){sfx('draw');const g=W.g,c=wdraw('c');Object.assign(g,{w,c,eventId:'waiting-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),fl:0,end:null,done:0,res:null,pick:null,tm:0,na:0});wsave();go()},
 fl(){const g=W.g;if(g.fl)return;sfx('flip');g.fl=1;g.tm=0;g.end=null;g.na=1;wsave();go()},
 ts(){const g=W.g,c=WC(g.c);if(g.done||!c.s||g.tm)return;g.tm=1;g.ln=0;g.end=Date.now()+c.s*1000;sfx('tstart');wsave();go()},
 fin(ok){const g=W.g;if(!g||g.done)return;const c=WC(g.c);if(c.s&&!g.tm)return toast('Сначала запустите таймер');g.done=1;g.na=1;clearInterval(wtim);wuse(g.c);let r,m;
 if(ok){W.pts[g.w]++;wlog(c.t,g.w,'Успех, +1 очко');r=wdraw('r');wuse(r);if(r==40){const a=wdraw('r',[40]),b=a&&wdraw('r',[40,a]);if(b)g.pick=[a,b];else{wuse(a);m=wgrant(a,g.w)}}else m=wgrant(r,g.w)}
 else{wlog(c.t,g.w,'Неудача');r=wdraw('k');wuse(r);m=wgrant(r,g.w)}
+if(ok&&window.MPVipPasses){try{g.eventId=g.eventId||('waiting-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9));const pass=window.MPVipPasses.award({eventId:g.eventId,mode:'waiting',owner:S.n[g.w],recipient:S.n[1-g.w],challengeTitle:c.t});m=(m?m+' · ':'')+'Выдан VIP-абонемент №'+pass.id.slice(-6)}catch(error){console.error('VIP award failed',error);m=(m?m+' · ':'')+'VIP-награду не удалось сохранить'}}
 g.res={ok,r,m};g.n++;if(g.n%2==0)g.rep=0;sfx(ok?'success':'fail');setTimeout(()=>sfx(ok?'reward':'care'),800);wsave();go()},
 pk(n){const g=W.g;g.pick=null;wuse(n);g.res.m=wgrant(n,g.w);wsave();go()},
 skip(){const g=W.g;if(!g||g.done)return;const c=WC(g.c);wuse(g.c);wlog(c.t,g.w,'Пропущена без штрафа');g.c=null;g.n++;if(g.n%2==0)g.rep=0;wsave();go()},
@@ -1059,9 +1061,18 @@ mpMediaRefresh();
    const safeName=(currentTitle||'Маленькая-большая-история').replace(/[^а-яёa-z0-9._-]+/gi,'-').slice(0,80)+'.zip';
    try{
     const archive=await window.MPBookExport.createZip(renderDoc());
-    if(window.MPPrinter?.saveBlob){await window.MPPrinter.saveBlob(archive,safeName,'application/zip');toast('Интерактивная книга подготовлена. Выберите место сохранения');return}
-    const url=URL.createObjectURL(archive),a=document.createElement('a');a.href=url;a.download=safeName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast('Загрузка интерактивной книги начата');
-   }catch(e){console.error(e);toast('Не удалось собрать архив книги. Проверьте свободное место и повторите')}
+    const result=await window.MPPrinter.saveBlob(archive,safeName,'application/zip');
+    if(!result?.saved)throw new Error('Система не подтвердила сохранение файла');
+    toast('Книга сохранена. Архив можно открыть в выбранной папке.');
+   }catch(e){console.error(e);toast(e?.message?.includes('отменено')?'Сохранение отменено. Файл не создан.':'Не удалось сохранить книгу. Проверьте свободное место и повторите.')}
+  }),
+  makeButton('Поделиться книгой',async()=>{
+   const safeName=(currentTitle||'Маленькая-большая-история').replace(/[^а-яёa-z0-9._-]+/gi,'-').slice(0,80)+'.zip';
+   try{
+    const archive=await window.MPBookExport.createZip(renderDoc());
+    await window.MPPrinter.shareBlob(archive,safeName,'application/zip');
+    toast('Системное меню отправки открыто.');
+   }catch(e){if(e?.name!=='AbortError'){console.error(e);toast('Не удалось открыть отправку книги.')}}
   }));
   overlay.append(bar,frame);document.body.appendChild(overlay);frame.srcdoc=renderDoc();
  }
@@ -1175,4 +1186,4 @@ mpMediaRefresh();
  tmMarkReward=function(k,i){oldMark(k,i);if(k==='secret'&&SC.rewards[i]){const v=SC.rewards[i];v.usageLimit=Math.max(1,Number(v.usageLimit)||1);v.usedCount=Math.min(v.usageLimit,Math.max(0,Number(v.usedCount)||0)+1);v.usedAt=Date.now();v.status=v.usedCount>=v.usageLimit?'Использован':'Использован частично';tmSave('secret');go();}};
 })();
 
-</script><script src="time-capsule.js"></script></body></html>
+</script><script src="vip-passes.js"></script><script src="time-capsule.js"></script></body></html>
