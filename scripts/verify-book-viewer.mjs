@@ -24,11 +24,11 @@ assert.ok(pkg.dependencies['@capacitor/filesystem']&&pkg.dependencies['@capacito
 assert.ok(printer.includes("import { Printer } from '@capgo/capacitor-printer'")&&printer.includes('Printer.printHtml'),'Native printer plugin is not wired to its supported API');
 assert.ok(printer.includes('DocumentSaver.saveFile')&&printer.includes('showSaveFilePicker'),'Download must use a real Android document picker or browser save picker');
 assert.ok(printer.includes('async shareBlob')&&printer.includes('Share.share'),'Sharing must remain a separate action from saving');
-assert.ok(!/async function saveBlob[\\s\\S]*?Share\\.share/.test(printer),'The save action must never open the Android share sheet');
+assert.ok(!/async function saveBlob[\s\S]*?Share\.share/.test(printer),'The save action must never open the Android share sheet');
 const documentSaver=await readFile(new URL('./add-android-document-saver.mjs',import.meta.url),'utf8');
 assert.ok(documentSaver.includes('Intent.ACTION_CREATE_DOCUMENT')&&documentSaver.includes('openOutputStream(uri, "w")'),'Android save bridge must use ACTION_CREATE_DOCUMENT and write to the selected URI');
 assert.ok(documentSaver.includes('bytesWritten')&&documentSaver.includes('output.flush()'),'Android bridge must confirm completed bytes after closing the selected file');
-assert.ok(printer.includes('async saveBlob('),'ZIP archive export must use native file sharing');
+assert.ok(printer.includes('async saveBlob('),'ZIP archive export must use the save bridge');
 const exporter=await readFile(new URL('../book-export.js',import.meta.url),'utf8');
 assert.ok(exporter.includes('createZip')&&exporter.includes('index.html'),'Standalone book ZIP exporter is missing');
 assert.ok(bookViewer.includes('rotateY(-13deg)')&&bookViewer.includes('turn-next')&&bookViewer.includes('turn-prev'),'Book pages must have a visible 3D turning animation');
@@ -36,8 +36,8 @@ assert.ok(exporter.includes("querySelectorAll('img[src],video[src],audio[src],so
 assert.ok(exporter.includes('Исходные записи на устройстве не изменяются'),'Offline ZIP export must preserve source records');
 assert.ok(html.includes('Наша история. От ожидания до первых открытий')&&html.includes('Как мы ждали, встречали и росли вместе'),'Approved family book cover text is missing');
 assert.ok(html.includes('single-crown')&&html.includes('МАМЧКИН &amp; ПАПЧКИН'),'Single crown must appear above the game title');
-assert.ok(printer.includes('Encoding.BASE64'),'Exported HTML must be written as a real UTF-8 file, not base64 text');
-assert.ok(printer.includes('function completeHtmlDocument')&&printer.includes("new DOMParser().parseFromString(source, 'text/html')"),'HTML exports must be normalized into a complete printable document');
+assert.ok(documentSaver.includes('Base64.decode')&&documentSaver.includes('output.write(bytes)'),'Android save bridge must decode and write the ZIP bytes');
+assert.ok(printer.includes('function completeHtmlDocument')&&printer.includes("new DOMParser().parseFromString(String(input || ''), 'text/html')"),'HTML exports must be normalized into a complete printable document');
 assert.ok(printer.includes('Printer.printHtml({ html: readyHtml, name })'),'Native print must receive the normalized complete HTML document');
 const capsule=await readFile(new URL('../time-capsule.js',import.meta.url),'utf8');
 assert.ok(capsule.includes('Первое послание ещё впереди')&&capsule.includes('mp-tc-envelope-art'),'Family book must show an illustrated empty envelope before any letters are sealed');
