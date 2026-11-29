@@ -10,7 +10,7 @@ assert.ok(html.includes('Скачать интерактивную книгу')&
 assert.ok(html.includes('<script src="notes-storage.js"></script><script src="printer.js"></script>'),'Printer bridge script tags are not correctly closed/loaded');
 assert.ok(html.includes('window.MPPrinter.saveBlob')&&html.includes('window.MPPrinter.shareBlob'),'Book download and sharing must be separate actions through the native bridge');
 assert.ok(html.includes('Поделиться книгой')&&!html.includes("window.open('about:blank'"),'Book preview and print fallback must not redirect to an external browser');
-assert.ok(!/https?:\\/\\/github\\.com/i.test(html),'Book screens must not contain direct navigation to GitHub');
+assert.ok(!html.includes('https://github.com')&&!html.includes('http://github.com'),'Book screens must not contain direct navigation to GitHub');
 assert.ok(html.includes('Переименовать')&&html.includes('Изменить обложку'),'Book title and cover editing controls are missing');
 assert.ok(html.includes('localStorage.setItem(titleKey,currentTitle)')&&html.includes('localStorage.setItem(coverKey,coverData)'),'Book title and cover must persist on device');
 const bookViewer=await readFile(new URL('../book-viewer.js',import.meta.url),'utf8');
