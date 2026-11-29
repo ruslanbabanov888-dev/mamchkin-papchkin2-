@@ -7,17 +7,17 @@ class TestParser {
   parseFromString(input) {
     let html = input;
     const media = [];
-    const re = /<(img|video|audio|source)\\b[^>]*>/gi;
+    const re = /<(img|video|audio|source)\b[^>]*>/gi;
     for (const match of input.matchAll(re)) {
       let tag = match[0];
       const element = {
         getAttribute(name) {
-          const value = new RegExp('\\\\b' + name + '=["\\\\']([^"\\\\']*)["\\\\']', 'i').exec(tag);
+          const value = new RegExp('\\b' + name + '="([^"]*)"', 'i').exec(tag);
           return value ? value[1] : '';
         },
         setAttribute(name, value) {
           const escaped = String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-          const updated = tag.replace(new RegExp('\\\\b' + name + '=["\\\\'][^"\\\\']*["\\\\']', 'i'), name + '="' + escaped + '"');
+          const updated = tag.replace(new RegExp('\\b' + name + '="[^"]*"', 'i'), name + '="' + escaped + '"');
           html = html.replace(tag, updated);
           tag = updated;
         }
@@ -29,7 +29,7 @@ class TestParser {
     return {
       documentElement,
       querySelector(selector) {
-        if (selector === 'title') return { textContent: (/<title>([\\s\\S]*?)<\\/title>/i.exec(html)||[])[1] || '' };
+        if (selector === 'title') return { textContent: (/<title>([\s\S]*?)<\/title>/i.exec(html)||[])[1] || '' };
         return null;
       },
       querySelectorAll(selector) { return selector.startsWith('button') ? [] : media; },
