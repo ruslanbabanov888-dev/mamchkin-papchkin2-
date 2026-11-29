@@ -23,7 +23,7 @@ assert.ok(pkg.dependencies['@capgo/capacitor-printer'],'Native printer dependenc
 assert.ok(pkg.dependencies['@capacitor/filesystem']&&pkg.dependencies['@capacitor/share'],'Native file saving dependencies are missing');
 assert.ok(printer.includes("import { Printer } from '@capgo/capacitor-printer'")&&printer.includes('Printer.printHtml'),'Native printer plugin is not wired to its supported API');
 assert.ok(printer.includes('DocumentSaver.saveFile')&&printer.includes('showSaveFilePicker'),'Download must use a real Android document picker or browser save picker');
-assert.ok(printer.includes('async shareBlob')&&printer.includes('Share.share'),'Sharing must remain a separate action from saving');
+assert.ok(printer.includes('async function shareBlob')&&printer.includes('Share.share'),'Sharing must remain a separate action from saving');
 assert.ok(!/async function saveBlob[\s\S]*?Share\.share/.test(printer),'The save action must never open the Android share sheet');
 const documentSaver=await readFile(new URL('./add-android-document-saver.mjs',import.meta.url),'utf8');
 assert.ok(documentSaver.includes('Intent.ACTION_CREATE_DOCUMENT')&&documentSaver.includes('openOutputStream(uri, "w")'),'Android save bridge must use ACTION_CREATE_DOCUMENT and write to the selected URI');
