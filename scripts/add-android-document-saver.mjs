@@ -13,7 +13,9 @@ const plugin = `package ru.mamchkinpapchkin.app;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
-import android.util.Base64;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -31,9 +33,10 @@ public class DocumentSaverPlugin extends Plugin {
         if (fileName == null || fileName.isEmpty()) fileName = "Семейная-книга.zip";
         String mimeType = call.getString("mimeType");
         if (mimeType == null || mimeType.isEmpty()) mimeType = "application/zip";
-        String data = call.getString("data");
-        if (data == null || data.isEmpty()) {
-            call.reject("Нет данных для сохранения");
+        String sourceUri = call.getString("sourceUri");
+        long expectedBytes = call.getData().optLong("expectedBytes", -1);
+        if (sourceUri == null || sourceUri.isEmpty() || expectedBytes <= 0) {
+            call.reject("Нет подготовленного файла для сохранения");
             return;
         }
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -56,18 +59,33 @@ public class DocumentSaverPlugin extends Plugin {
             return;
         }
         try {
-            String encoded = call.getString("data");
-            if (encoded == null) throw new IllegalStateException("Нет данных архива");
-            byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
-            try (OutputStream output = getContext().getContentResolver().openOutputStream(uri, "w")) {
+            Uri source = Uri.parse(call.getString("sourceUri"));
+            InputStream input;
+            if ("file".equals(source.getScheme())) {
+                input = new FileInputStream(new File(source.getPath()));
+            } else {
+                input = getContext().getContentResolver().openInputStream(source);
+            }
+            if (input == null) throw new IllegalStateException("Не удалось открыть подготовленный архив");
+            long bytesWritten = 0;
+            try (InputStream sourceStream = input;
+                 OutputStream output = getContext().getContentResolver().openOutputStream(uri, "w")) {
                 if (output == null) throw new IllegalStateException("Не удалось открыть выбранный файл");
-                output.write(bytes);
+                byte[] buffer = new byte[64 * 1024];
+                int count;
+                while ((count = sourceStream.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                    bytesWritten += count;
+                }
                 output.flush();
+            }
+            if (bytesWritten != expectedBytes) {
+                throw new IllegalStateException("Размер сохранённого файла не совпадает с исходным");
             }
             JSObject response = new JSObject();
             response.put("saved", true);
             response.put("uri", uri.toString());
-            response.put("bytesWritten", bytes.length);
+            response.put("bytesWritten", bytesWritten);
             call.resolve(response);
         } catch (Exception error) {
             call.reject("Не удалось сохранить файл: " + error.getMessage(), error);
