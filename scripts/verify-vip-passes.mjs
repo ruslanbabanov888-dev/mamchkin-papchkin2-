@@ -4,7 +4,8 @@ import { runInNewContext } from 'node:vm';
 
 const source = await readFile(new URL('../vip-passes.js', import.meta.url), 'utf8');
 const fixedNow = new Date(2026, 0, 31, 12).getTime();
-class FixedDate extends Date { static now() { return fixedNow; } }
+let clock = fixedNow;
+class FixedDate extends Date { static now() { return clock; } }
 function boot(seed = {}) {
   const values = new Map(Object.entries(seed));
   const localStorage = {
@@ -35,6 +36,14 @@ assert.throws(() => api.respondUse(issued.id, 'Мамчкин', true), /толь
 api.respondUse(issued.id, 'Папчкин', true);
 assert.equal(api.get(issued.id).usedCount, 1);
 assert.equal(api.get(issued.id).status, 'used');
+
+// A request opened before expiry cannot be approved after the pass expires.
+const expiring = api.award({ eventId: 'base-round-expiring', owner: 'Мамчкин', recipient: 'Папчкин', receivedAt: fixedNow });
+api.requestUse(expiring.id, 'Мамчкин');
+clock = expiring.expiresAt + 1;
+assert.throws(() => api.respondUse(expiring.id, 'Папчкин', true), /истёк до подтверждения/);
+assert.equal(api.get(expiring.id).usedCount, 0);
+clock = fixedNow;
 
 // Configuration and voluntary transfer.
 const second = api.award({ eventId: 'base-round-2', owner: 'Папчкин', recipient: 'Мамчкин' });
