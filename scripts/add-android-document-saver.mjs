@@ -86,14 +86,14 @@ try {
 if (!activity.includes('registerPlugin(DocumentSaverPlugin.class)')) {
   const marker = 'super.onCreate(savedInstanceState);';
   if (activity.includes(marker)) {
-    activity = activity.replace(marker, 'registerPlugin(DocumentSaverPlugin.class);\\n        ' + marker);
+    activity = activity.replace(marker, 'registerPlugin(DocumentSaverPlugin.class);\n        ' + marker);
   } else {
     const classMarker = 'public class MainActivity extends BridgeActivity {';
     if (!activity.includes(classMarker)) throw new Error('Не удалось найти класс MainActivity для регистрации плагина');
     if (!activity.includes('import android.os.Bundle;')) {
-      activity = activity.replace(/(package [^;]+;)/, '$1\\n\\nimport android.os.Bundle;');
+      activity = activity.replace(/(package [^;]+;)/, '$1\n\nimport android.os.Bundle;');
     }
-    activity = activity.replace(classMarker, classMarker + '\\n    @Override\\n    public void onCreate(Bundle savedInstanceState) {\\n        registerPlugin(DocumentSaverPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }');
+    activity = activity.replace(classMarker, classMarker + '\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(DocumentSaverPlugin.class);\n        super.onCreate(savedInstanceState);\n    }');
   }
   await writeFile(activityPath, activity, 'utf8');
 }
