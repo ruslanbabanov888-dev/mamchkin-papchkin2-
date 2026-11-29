@@ -70,6 +70,8 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          APP_VERSION_NAME: ${{ inputs.version }}
+          APP_VERSION_CODE: ${{ github.run_number }}
         run: node scripts/configure-android-signing.mjs
       - name: Build signed release APK
         working-directory: android
