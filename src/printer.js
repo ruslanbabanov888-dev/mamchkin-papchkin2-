@@ -47,7 +47,7 @@ async function saveBlob(blob, fileName = 'Семейная книга.zip', mime
   if (typeof window.showSaveFilePicker !== 'function') {
     throw new Error('В этом браузере нет системного выбора места сохранения файла. Откройте приложение или используйте поддерживаемый браузер.');
   }
-  const extension = /\\.[a-z0-9]+$/i.exec(name)?.[0] || (mimeType === 'application/zip' ? '.zip' : mimeType === 'image/png' ? '.png' : '.html');
+  const extension = /\.[a-z0-9]+$/i.exec(name)?.[0] || (mimeType === 'application/zip' ? '.zip' : mimeType === 'image/png' ? '.png' : '.html');
   const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: mimeType === 'application/zip' ? 'ZIP-архив' : mimeType === 'image/png' ? 'Изображение PNG' : 'Файл', accept: { [mimeType]: [extension] } }] });
   const writable = await handle.createWritable();
   await writable.write(blob);
