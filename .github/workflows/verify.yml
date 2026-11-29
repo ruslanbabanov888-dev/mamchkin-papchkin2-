@@ -42,6 +42,8 @@ jobs:
         run: npm run build:notes-storage
       - name: Generate Android project
         run: npx cap add android
+      - name: Isolate debug APK package from installed release
+        run: node scripts/configure-debug-app-id.mjs
       - name: Configure Android permissions and native plugins
         run: |
           node scripts/add-android-audio-permissions.mjs
