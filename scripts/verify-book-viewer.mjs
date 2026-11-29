@@ -30,6 +30,7 @@ assert.ok(saveImplementation.length>0&&!saveImplementation.includes('Share.share
 const documentSaver=await readFile(new URL('./add-android-document-saver.mjs',import.meta.url),'utf8');
 assert.ok(documentSaver.includes('Intent.ACTION_CREATE_DOCUMENT')&&documentSaver.includes('openOutputStream(uri, "w")'),'Android save bridge must use ACTION_CREATE_DOCUMENT and write to the selected URI');
 assert.ok(documentSaver.includes('bytesWritten')&&documentSaver.includes('output.flush()'),'Android bridge must confirm completed bytes after closing the selected file');
+assert.ok(printer.includes('Filesystem.appendFile')&&printer.includes('chunkSize = 512 * 1024')&&documentSaver.includes('sourceUri')&&documentSaver.includes('InputStream'),'Large archives must be staged in chunks and copied natively without one huge base64 bridge payload');
 assert.ok(printer.includes('async function saveBlob('),'ZIP archive export must use the save bridge');
 const exporter=await readFile(new URL('../book-export.js',import.meta.url),'utf8');
 assert.ok(exporter.includes('createZip')&&exporter.includes('index.html'),'Standalone book ZIP exporter is missing');
