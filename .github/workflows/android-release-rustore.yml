@@ -2,15 +2,15 @@ name: Android release APK (RuStore)
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-      - rustore/native-family-notes
-    paths:
-      - .github/release-trigger.txt
+    inputs:
+      version:
+        description: Release version (for example 1.0.1)
+        required: true
+        default: 1.0.1
+        type: string
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-release:
@@ -56,6 +56,9 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/mamchkin-release.jks"
           test -s "$RUNNER_TEMP/mamchkin-release.jks"
       - name: Configure release signing
+        env:
+          APP_VERSION_NAME: ${{ inputs.version }}
+          APP_VERSION_CODE: ${{ github.run_number }}
         run: node scripts/configure-android-release-signing.mjs
       - name: Build signed release APK
         working-directory: android
@@ -70,13 +73,48 @@ jobs:
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEY_PASSWORD"
           ./gradlew assembleRelease
-      - name: Upload signed release APK
+      - name: Verify APK signature
+        run: |
+          set -euo pipefail
+          APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner"
+          "$APKSIGNER" verify --verbose android/app/build/outputs/apk/release/app-release.apk
+      - name: Prepare release files
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cp android/app/build/outputs/apk/release/app-release.apk "release/Mamchkin-Papchkin-${VERSION}.apk"
+          sha256sum "release/Mamchkin-Papchkin-${VERSION}.apk" > release/SHA256SUMS.txt
+      - name: Upload signed release APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: mamchkin-papchkin-rustore-release-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: |
+            release/Mamchkin-Papchkin-${{ inputs.version }}.apk
+            release/SHA256SUMS.txt
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version }}
+          name: Мамчкин & Папчкин v${{ inputs.version }}
+          generate_release_notes: true
+          body: |
+            ## Что вошло в релиз
+
+            - Интерактивная книга «Маленькая большая история» с фотографиями и воспоминаниями.
+            - Интерактивная «Книга заметок»: перелистывание страниц, даты, содержание и поиск.
+            - Закладки и избранное с отдельным хранением для каждой книги.
+            - «Закрытый клуб»: VIP-абонементы с редактируемым сроком действия, учётом использований, подтверждением, скачиванием и отправкой.
+            - Обновлённая Android-сборка, локальное хранение заметок и медиа.
+            - Все изменения, включённые в актуальную ветку main на момент сборки.
+
+            APK собран как Release и проверен Android apksigner. Перед распространением рекомендуется проверить установку и обновление на целевом устройстве.
+          files: |
+            release/Mamchkin-Papchkin-${{ inputs.version }}.apk
+            release/SHA256SUMS.txt
       - name: Remove temporary signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/mamchkin-release.jks"
