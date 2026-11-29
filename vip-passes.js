@@ -55,6 +55,7 @@ function award(input){
  const pass={id:id(),eventId,title:String(input.title||'VIP-абонемент'),description:String(input.description||'Право выбрать одну привилегию, согласованную с партнёром.'),mode:String(input.mode||'base'),challengeTitle:String(input.challengeTitle||''),receivedAt,startsAt:receivedAt,expiresAt:monthEndFrom(receivedAt,1),durationMonths:1,usageLimit:1,usedCount:0,owner,recipient,status:'active',pendingUse:null,pendingTransfer:null,history:[{at:receivedAt,action:'issued',by:'Игра',note:'Награда за успешное испытание: '+String(input.challengeTitle||'Испытание')}]};
  state.passes.unshift(pass);state.events.push(eventId);if(state.events.length>2000)state.events=state.events.slice(-2000);persist();return pass;
 }
+function awardForOutcome(input){if(!input||input.success!==true)return null;return award(input)}
 function requestUse(passId,by){
  const p=find(passId);if(!p)throw new Error('Абонемент не найден');
  if(p.owner!==String(by))throw new Error('Запросить использование может только владелец');
@@ -94,5 +95,5 @@ function configure(passId,by,months,limit){
  p.durationMonths=months;p.usageLimit=limit;p.expiresAt=monthEndFrom(p.receivedAt,months);refreshStatus(p);
  addHistory(p,'configured',by,'Срок: '+months+' мес.; использований: '+limit);persist();return p;
 }
-window.MPVipPasses={list:()=>state.passes.slice(),get:passId=>find(passId)||null,award,requestUse,respondUse,requestTransfer,respondTransfer,configure,monthEndFrom};
+window.MPVipPasses={list:()=>state.passes.slice(),get:passId=>find(passId)||null,award,awardForOutcome,requestUse,respondUse,requestTransfer,respondTransfer,configure,monthEndFrom};
 })();
