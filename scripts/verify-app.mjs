@@ -19,6 +19,14 @@ for (const [, attributes, source] of scripts) {
 assert.ok(parsedScripts > 0, 'No inline application scripts were checked');
 
 assert.ok(html.includes('MP_FAMILY_BOOK_V1'), 'Family media/book feature marker is missing');
+assert.ok(html.includes("if(ok&&window.MPVipPasses)") && html.includes("mode:'base'") && html.includes("mode:'waiting'"), 'Successful base and waiting challenges must issue a separate VIP reward');
+assert.ok(html.includes('window.MPVipPasses.award') && html.includes('eventId'), 'VIP awards must be linked to unique challenge completion events');
+assert.ok(html.includes('vipPassesHtml()') && html.includes("'VIP-абонементы'"), 'The base Tickets screen must expose the separate issued VIP collection');
+assert.ok(html.includes('respondUse') && html.includes('respondTransfer'), 'VIP use and transfer must require recipient confirmation');
+assert.ok(html.includes('Награды Секретного уровня'), 'Secret Level regular reward cards must remain separate from VIP passes');
+assert.ok(prepare.includes("'vip-passes.js'"), 'Android WebView preparation must package the VIP ledger module');
+const releaseWorkflow = await read('../.github/workflows/android-release-rustore.yml');
+assert.ok(releaseWorkflow.includes('add-android-document-saver.mjs'), 'Android release must install the system document picker bridge');
 assert.ok(html.includes("const MP_MEDIA_DB='mp2-family-media-v1'"), 'Local family media database is missing');
 assert.ok(html.includes("indexedDB.open(MP_MEDIA_DB,1)"), 'Family media must use persistent IndexedDB storage');
 assert.ok(html.includes('async function mpMediaSaveBlob'), 'Media attachment persistence is missing');
