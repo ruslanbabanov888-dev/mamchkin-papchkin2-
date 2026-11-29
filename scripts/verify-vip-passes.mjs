@@ -58,7 +58,7 @@ assert.ok(api.get(second.id).history.some(item => item.action === 'transfer-acce
 
 // State survives a simulated app restart.
 const restarted = boot({ mp2_vip_passes_v1: values.get('mp2_vip_passes_v1') });
-assert.equal(restarted.api.list().length, 2);
+assert.equal(restarted.api.list().length, 3);
 assert.equal(restarted.api.get(second.id).owner, 'Мамчкин');
 
 // Legacy migration copies explicitly-issued passes but does not erase the old data.
