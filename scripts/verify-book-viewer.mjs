@@ -39,7 +39,7 @@ assert.ok(exporter.includes("querySelectorAll('img[src],video[src],audio[src],so
 assert.ok(exporter.includes('Исходные записи на устройстве не изменяются'),'Offline ZIP export must preserve source records');
 assert.ok(html.includes('Наша история. От ожидания до первых открытий')&&html.includes('Как мы ждали, встречали и росли вместе'),'Approved family book cover text is missing');
 assert.ok(html.includes('single-crown')&&html.includes('МАМЧКИН &amp; ПАПЧКИН'),'Single crown must appear above the game title');
-assert.ok(documentSaver.includes('Base64.decode')&&documentSaver.includes('output.write(bytes)'),'Android save bridge must decode and write the ZIP bytes');
+assert.ok(documentSaver.includes('sourceStream.read(buffer)')&&documentSaver.includes('output.write(buffer, 0, count)'),'Android save bridge must stream and write the complete ZIP bytes');
 assert.ok(printer.includes('function completeHtmlDocument')&&printer.includes("new DOMParser().parseFromString(String(input || ''), 'text/html')"),'HTML exports must be normalized into a complete printable document');
 assert.ok(printer.includes('Printer.printHtml({ html: readyHtml, name })'),'Native print must receive the normalized complete HTML document');
 const capsule=await readFile(new URL('../time-capsule.js',import.meta.url),'utf8');
