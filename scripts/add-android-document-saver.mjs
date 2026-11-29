@@ -60,6 +60,7 @@ public class DocumentSaverPlugin extends Plugin {
         }
         try {
             Uri source = Uri.parse(call.getString("sourceUri"));
+            long expectedBytes = call.getData().optLong("expectedBytes", -1);
             InputStream input;
             if ("file".equals(source.getScheme())) {
                 input = new FileInputStream(new File(source.getPath()));
