@@ -9,7 +9,6 @@ function safeName(value, fallback = 'Семейная книга.zip') {
   return String(value || fallback).replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 100) || fallback;
 }
 function toBase64(value) {
-  const bytes = value instanceof Blob ? null : value;
   let source;
   if (value instanceof Blob) return value.arrayBuffer().then(buffer => toBase64(new Uint8Array(buffer)));
   if (value instanceof ArrayBuffer) source = new Uint8Array(value);
@@ -48,7 +47,8 @@ async function saveBlob(blob, fileName = 'Семейная книга.zip', mime
   if (typeof window.showSaveFilePicker !== 'function') {
     throw new Error('В этом браузере нет системного выбора места сохранения файла. Откройте приложение или используйте поддерживаемый браузер.');
   }
-  const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: mimeType === 'application/zip' ? 'ZIP-архив' : 'Файл', accept: { [mimeType]: [name.endsWith('.zip') ? '.zip' : '.html'] } }] });
+  const extension = /\\.[a-z0-9]+$/i.exec(name)?.[0] || (mimeType === 'application/zip' ? '.zip' : mimeType === 'image/png' ? '.png' : '.html');
+  const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: mimeType === 'application/zip' ? 'ZIP-архив' : mimeType === 'image/png' ? 'Изображение PNG' : 'Файл', accept: { [mimeType]: [extension] } }] });
   const writable = await handle.createWritable();
   await writable.write(blob);
   await writable.close();
