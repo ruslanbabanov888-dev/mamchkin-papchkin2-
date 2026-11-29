@@ -27,8 +27,10 @@ import java.io.OutputStream;
 public class DocumentSaverPlugin extends Plugin {
     @PluginMethod
     public void saveFile(PluginCall call) {
-        String fileName = call.getString("fileName", "Семейная-книга.zip");
-        String mimeType = call.getString("mimeType", "application/zip");
+        String fileName = call.getString("fileName");
+        if (fileName == null || fileName.isEmpty()) fileName = "Семейная-книга.zip";
+        String mimeType = call.getString("mimeType");
+        if (mimeType == null || mimeType.isEmpty()) mimeType = "application/zip";
         String data = call.getString("data");
         if (data == null || data.isEmpty()) {
             call.reject("Нет данных для сохранения");
