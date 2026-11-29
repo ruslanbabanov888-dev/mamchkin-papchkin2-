@@ -69,5 +69,5 @@ assert.ok(exportedHtml.includes('src="media/images/0001.png"'));
 assert.ok(!exportedHtml.includes('data:image/png'));
 assert.deepEqual([...files.get('media/images/0001.png')], [1,2,3,4]);
 assert.deepEqual([...files.get('media/audio/0003.mp3')], [5,6,7,8]);
-await assert.rejects(() => window.MPBookExport.createZip('<html><head><title>x</title></head><body><img src="blob:temporary"></body></html>'), /внешней или временной ссылкой/);
+await assert.rejects(() => window.MPBookExport.createZip('<html><head><title>x</title></head><body><img src="blob:temporary"></body></html>'), /внешняя или временная ссылка/);
 console.log('Book export verification passed: ZIP structure, embedded image/video/audio assets, relative offline paths and rejection of temporary external media.');
