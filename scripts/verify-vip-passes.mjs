@@ -17,7 +17,9 @@ function boot(seed = {}) {
   return { api: window.MPVipPasses, values };
 }
 const { api, values } = boot();
-const issued = api.award({ eventId: 'base-round-1', owner: 'Мамчкин', recipient: 'Папчкин', challengeTitle: 'Зеркало', receivedAt: fixedNow });
+assert.equal(api.awardForOutcome({ success: false, eventId: 'failed-round', owner: 'Мамчкин', recipient: 'Папчкин' }), null);
+assert.equal(api.list().length, 0, 'A failed challenge must not issue a VIP pass');
+const issued = api.awardForOutcome({ success: true, eventId: 'base-round-1', owner: 'Мамчкин', recipient: 'Папчкин', challengeTitle: 'Зеркало', receivedAt: fixedNow });
 assert.equal(issued.owner, 'Мамчкин');
 assert.equal(issued.recipient, 'Папчкин');
 assert.equal(issued.usageLimit, 1);
