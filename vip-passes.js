@@ -60,7 +60,8 @@ function requestUse(passId,by){
  const p=find(passId);if(!p)throw new Error('Абонемент не найден');
  if(p.owner!==String(by))throw new Error('Запросить использование может только владелец');
  refreshStatus(p);if(p.status==='expired'||p.status==='used')throw new Error('Срок действия или лимит использований исчерпан');
- if(p.pendingUse)throw new Error('Запрос на использование уже ожидает ответа');\n if(p.pendingTransfer)throw new Error('Сначала завершите или отмените передачу абонемента');
+ if(p.pendingUse)throw new Error('Запрос на использование уже ожидает ответа');
+ if(p.pendingTransfer)throw new Error('Сначала завершите или отмените передачу абонемента');
  p.pendingUse={requestedAt:now(),requestedBy:String(by),recipient:p.recipient};addHistory(p,'use-requested',by,'Ожидает согласия партнёра');persist();return p;
 }
 function respondUse(passId,by,accepted){
@@ -76,13 +77,16 @@ function requestTransfer(passId,by,to){
  const p=find(passId);if(!p)throw new Error('Абонемент не найден');
  if(p.owner!==String(by))throw new Error('Передать абонемент может только владелец');
  if(!to||String(to)===p.owner)throw new Error('Укажите другого владельца');
- if(p.pendingTransfer)throw new Error('Передача уже ожидает ответа');\n refreshStatus(p);if(p.status==='expired'||p.status==='used')throw new Error('Истёкший или использованный абонемент нельзя передать');\n if(p.pendingUse)throw new Error('Сначала завершите запрос на использование');
+ if(p.pendingTransfer)throw new Error('Передача уже ожидает ответа');
+ refreshStatus(p);if(p.status==='expired'||p.status==='used')throw new Error('Истёкший или использованный абонемент нельзя передать');
+ if(p.pendingUse)throw new Error('Сначала завершите запрос на использование');
  p.pendingTransfer={from:p.owner,to:String(to),requestedAt:now()};addHistory(p,'transfer-requested',by,'Ожидает добровольного принятия: '+String(to));persist();return p;
 }
 function respondTransfer(passId,by,accepted){
  const p=find(passId);if(!p||!p.pendingTransfer)throw new Error('Нет ожидающего предложения передачи');
  if(p.pendingTransfer.to!==String(by))throw new Error('Принять передачу может только указанный получатель');
  const request=p.pendingTransfer;p.pendingTransfer=null;
+ refreshStatus(p);if(accepted&&(p.status==='expired'||p.status==='used')){addHistory(p,'transfer-expired',by,'Передача не выполнена: абонемент истёк или использован');persist();throw new Error('Истёкший или использованный абонемент нельзя передать');}
  if(accepted){p.owner=request.to;p.recipient=request.from;addHistory(p,'transfer-accepted',by,'Новый владелец добровольно принял абонемент');}
  else addHistory(p,'transfer-declined',by,'Предложение передачи отклонено');
  persist();return p;
