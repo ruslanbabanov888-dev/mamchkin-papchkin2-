@@ -1,51 +1,68 @@
 # Monetization implementation plan (RuStore Android)
 
-This document is an implementation plan, not a declaration that advertising or payments are already integrated.
+This document records the agreed product rules and the staged implementation. It does not claim that production payments or ads are already active.
 
-## Confirmed product direction
+## Confirmed product rules
 
-- The free experience may show advertising on a two-hour cadence.
-- Additional decks are intended to be sold.
-- The exact entitlement relationship between purchasing a deck and suppressing ads must be confirmed before implementing purchase logic. Do not silently treat a deck purchase as a permanent ad-free entitlement.
-- Ads and purchase prompts must never interrupt an active challenge, card resolution, or family interaction.
+- The base game remains free.
+- Four add-on decks are sold as lifetime unlocks: Waiting, Team, Secret Level, and Save Mode.
+- Each add-on deck can also be opened by an optional rewarded ad for **one game party only**.
+- One rewarded view unlocks the selected deck for the entire current party. No repeated ad is requested during that party.
+- The party grant ends when that party ends or the app process is closed. It is not a permanent entitlement and is not restored as a purchase.
+- A lifetime purchase remains available permanently through RuStore purchase restoration.
+- A bundle may permanently unlock all four add-on decks; its product ID and price must be configured in RuStore Console.
+- The interactive Memory Book is a separate lifetime purchase. Rewarded advertising may open a limited preview, but never grants the full book.
+- The Notes Book remains free, including viewing and HTML export.
+- Family photos, videos, audio, and notes remain local. They must not be uploaded to Supabase or sent to advertising/payment providers.
 
-## Advertising integration gate
+## Rewarded-ad experience
 
-Candidate SDK: Yandex Mobile Ads Android SDK 8.
+- Ads are shown only after the player explicitly chooses “Open for an ad”.
+- The reward is issued only after the native ad SDK reports the earned-reward callback for the exact pending reward.
+- Closing an ad, an impression callback, a failed load/show, or a missing callback must not unlock anything.
+- A duplicate callback must not issue a second grant.
+- No ad or purchase prompt may interrupt an active challenge, timer, result flow, or family interaction.
+- If no ad is available, the player can continue with the free base game or retry later; no access is granted.
 
-Before adding the SDK:
-1. Confirm the RuStore age rating and whether the app is classified as child-directed. The app is designed for parents, but includes baby-related activities; do not infer the classification solely from the presence of a baby.
-2. Confirm the SDK's supported non-personalized / age-restricted request mode for the chosen classification.
-3. Configure age/privacy flags before SDK initialization. Yandex documentation describes the age-restricted-user manifest metadata and recommends applying privacy settings before initialization.
-4. Register the app and ad units in Yandex Advertising Network.
-5. Declare the SDK, ad network, and any mediation components in RuStore Console.
-6. Update the privacy policy with the actual SDK, data categories, and purposes before release.
-7. Use test ad units until the full flow has been verified.
+## Product and SDK configuration gates
 
-Initial UX preference: user-initiated rewarded ad to unlock a temporary benefit, or a clearly signposted ad during a natural pause. Do not show forced full-screen ads during active gameplay. The precise two-hour rule and benefit must be product-configured and tested.
+Do not invent or hardcode production values. The following values must come from the respective developer consoles:
 
-## Payment integration gate
+- RuStore Console application ID and unique deeplink scheme.
+- RuStore product IDs and final prices for each deck, bundle, and Memory Book.
+- Yandex Advertising Network app ID and rewarded ad unit IDs for each reward placement.
+- Approved age/privacy classification and SDK request configuration.
 
-Use RuStore Pay SDK for new in-app purchases; do not start a new implementation with the deprecated BillingClient.
+SDK versions verified against official documentation on 30 November 2026:
+- RuStore Pay SDK 11.1.0 is the version RuStore currently recommends.
+- Yandex Mobile Ads Android SDK 8.7.0 is currently listed as latest.
 
-Before integration:
-1. Create products in RuStore Console with final IDs, prices, descriptions, and purchase types.
-2. Decide whether decks are permanent non-consumable entitlements.
-3. Decide whether any product also grants ad-free time or permanent ad removal.
-4. Verify purchases and restore entitlements on app launch and after reinstall, following the current Pay SDK flow.
-5. Handle pending, cancelled, failed, refunded, and already-owned purchases.
-6. Do not unlock paid content based only on a client-side localStorage flag.
+Use test products and test ad placements until sandbox and physical-device acceptance is complete. Do not ship production SDK activation with placeholder IDs.
 
-## Capacitor bridge
+## Entitlement architecture
 
-The current project is HTML/JS + Capacitor. RuStore Pay and Yandex Mobile Ads are native Android SDKs; a Capacitor plugin/native Kotlin bridge is required. Keep the bridge isolated behind JS interfaces so web preview can show a safe unavailable state.
+The new isolated JS core is in `src/entitlements.js`. It accepts injected native adapters and configuration; it does not simulate successful payments or ads in browser preview.
 
-## Release checks
+- Permanent purchase rights are refreshed from the native payment bridge.
+- A bundle grants all four add-on decks.
+- Rewarded grants are held in memory and scoped to a single `partyId` and selected deck.
+- Ending a party clears its rewarded grants.
+- Memory Book preview is separate from the permanent Memory Book purchase.
+- The Notes Book is intentionally absent from the paid entitlement catalog.
 
-- Test mode and production mode use separate ad unit/product configuration.
-- Ad timer survives process death and uses elapsed-time semantics safely.
-- Buying a deck does not reset or alter game progress.
-- Purchases are recoverable from RuStore after reinstall.
-- Ads are not requested before privacy configuration.
-- All SDKs are declared in RuStore Console and in the privacy policy.
-- Release build is signed; debug APK is not submitted as the store release.
+Native adapters still need to be implemented:
+- `RuStorePayBridge`: product catalog, purchase, owned purchases, restore, transaction states, and deeplink handling.
+- `RewardedAdsBridge`: privacy configuration, preload/show, and exact earned/closed/failed callbacks.
+
+The JS core is a tested foundation, not yet wired to deck UI. Until the native adapters, product IDs, and UI gating are complete, do not represent the app as monetized or submit a production build with paid content exposed.
+
+## Release and privacy requirements
+
+- Use RuStore Pay SDK, not the deprecated BillingClient.
+- Configure privacy and age restrictions before initializing Yandex Mobile Ads.
+- Declare all payment and advertising SDKs/networks in RuStore Console.
+- Update the Russian privacy policy and user agreement to describe the actual SDKs and processing before enabling them.
+- Do not place secrets or private credentials in client code or APK assets.
+- Add and commit a package lockfile before switching CI from `npm install` to `npm ci`.
+- Fix the release workflow's version/tag source before the next production release.
+- Test clean install, purchase, restore, pending/cancelled/refunded states, earned/no-earned ads, party completion, process death, app upgrade, and preservation of local family data.
