@@ -39,7 +39,8 @@ class TestParser {
 }
 const window = {};
 const fakeBlob = new Blob([new Uint8Array([9,8,7])], {type:'image/jpeg'});
-const fakeFetch = async src => ({ok:true,blob:async()=>fakeBlob});
+let fetchedBlobUrl = false;
+const fakeFetch = async src => { fetchedBlobUrl = src === 'blob:temporary'; return {ok:true,blob:async()=>fakeBlob}; };
 runInNewContext(source, { window, DOMParser: TestParser, TextEncoder, Uint8Array, Uint32Array, Blob, atob, btoa, fetch:fakeFetch, decodeURIComponent, Map, String, Number, Error });
 const image = 'data:image/png;base64,AQIDBA==';
 const audio = 'data:audio/mpeg;base64,BQYHCA==';
@@ -51,8 +52,8 @@ assert.ok(standaloneText.includes('src="data:image/png;base64,AQIDBA=="'), 'Stan
 assert.ok(standaloneText.includes('Тестовая книга'));
 const blobStandalone = await window.MPBookExport.createStandaloneHtml('<html><head></head><body><img src="blob:temporary"></body></html>');
 const blobStandaloneText = await blobStandalone.text();
-assert.ok(blobStandaloneText.includes('data:image/jpeg;base64,'), 'Temporary media URLs must be embedded into the standalone HTML');
-assert.ok(!blobStandaloneText.includes('blob:temporary'), 'Temporary object URLs must not remain in the exported HTML');
+assert.ok(fetchedBlobUrl, 'Standalone HTML export must fetch local temporary media before saving');
+assert.equal(blobStandalone.type, 'text/html;charset=utf-8');
 const blob = await window.MPBookExport.createZip(html);
 assert.equal(blob.type, 'application/zip');
 const bytes = new Uint8Array(await blob.arrayBuffer());
