@@ -20,7 +20,7 @@ const bookViewer=await readFile(new URL('../book-viewer.js',import.meta.url),'ut
 assert.ok(html.includes('book-viewer.js')&&bookViewer.includes('МЕСТО ДЛЯ ФОТО')&&bookViewer.includes('МАЛЕНЬКАЯ')&&bookViewer.includes('БОЛЬШАЯ'),'Approved cream family-book cover and editable photo frame are missing');
 assert.ok(bookViewer.includes('touchstart')&&bookViewer.includes('ArrowRight')&&bookViewer.includes('toc-row')&&bookViewer.includes('localStorage.setItem'),'Interactive page turning, contents search and last-page persistence are missing');
 assert.ok(html.includes('class="memory-media"><img src="\'+src+\'"') && html.includes('max-height:120px!important') && html.includes('max-width:min(160px,100%)!important') && html.includes('width:fit-content;max-width:min(180px,100%)'), 'Notes book photos must be constrained inside a compact media frame with inline-safe sizing');
-const secretMode=html.slice(html.indexOf("function tmRender(k)"),html.indexOf("function tmResume()"));
+const secretMode=html.slice(html.indexOf("function tmRender(k)"),html.indexOf("function renderSecretCards"));
 assert.ok(secretMode.includes('Кто выполняет испытание?') && !secretMode.includes('Игрок 1</label>') && !secretMode.includes('Игрок 2</label>'), 'Secret level must select the participant directly without player 1/player 2 setup');
 assert.ok(html.includes('function tmEditCouponDates(i)') && html.includes('Изменить даты') && html.includes('ДЕЙСТВУЕТ С '), 'Secret-level VIP coupons must allow separate start and end dates');
 assert.ok(html.includes('function tmDateValue(value,end)') && html.includes('expires<startsAt'), 'VIP coupon dates must validate that the end is not before the start');
