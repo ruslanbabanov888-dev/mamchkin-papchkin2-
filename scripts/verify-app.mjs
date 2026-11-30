@@ -42,6 +42,8 @@ assert.ok(html.includes("mpMediaHtml('note',n.id)"), 'Family notes must be inclu
 assert.ok(html.includes("mpMediaRefresh();"), 'Stored family media must be indexed on startup');
 assert.ok(html.includes("'+(+a[3]&&!g.tm?'disabled':'')+'"), 'Team and Secret challenge results must wait for manual timer start');
 assert.ok(html.includes("Настроить абонемент</h3>") && !html.includes('Настроить пустые абонементы'), 'Secret coupons must be configured when received, not in a separate setup section');
+assert.ok(html.includes('function tmDraftBlankCoupon(i)')&&html.includes('oninput="tmDraftBlankCoupon(')&&html.includes('reward.customTitle=title')&&html.includes("tmSave('secret')"), 'Custom VIP coupon fields must autosave and update the issued reward record');
+assert.ok(html.includes('MPVipUI.downloadReward')&&html.includes('MPVipUI.shareReward')&&html.includes('vip-pass-custom'), 'Custom VIP coupons must be premium cards with download and share actions');
 
 
 assert.ok(html.includes('async function notesBookOpen()'), 'Standalone notes book builder is missing');
