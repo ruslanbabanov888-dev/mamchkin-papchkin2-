@@ -465,11 +465,11 @@ function vipPassesHtml(){
  const passes=api.list().filter(p=>p.owner===player||p.recipient===player||(p.pendingTransfer&&p.pendingTransfer.to===player));
  if(!passes.length)return '<p class="mu">Пока нет полученных VIP-абонементов. Победа в испытании принесёт отдельную VIP-награду.</p>';
  return passes.map(p=>{
-  const expired=Date.now()>p.expiresAt&&p.usedCount<p.usageLimit,complete=p.usedCount>=p.usageLimit;
-  const state=complete?'Использован':expired?'Истёк':p.usedCount?'Использован частично':'Не использован';
+  const expired=Date.now()>p.expiresAt&&p.usedCount<p.usageLimit,scheduled=Date.now()<Number(p.startsAt||p.receivedAt||0),complete=p.usedCount>=p.usageLimit;
+  const state=complete?'Использован':expired?'Истёк':scheduled?'Ожидает начала действия':p.usedCount?'Использован частично':'Не использован';
   let actions='';
   if(p.pendingUse&&p.pendingUse.recipient===player)actions+='<button class="b" onclick="MPVipUI.respondUse(\''+p.id+'\',true)">Согласовать использование</button><button class="b s" onclick="MPVipUI.respondUse(\''+p.id+'\',false)">Отказать</button>';
-  else if(p.owner===player&&!p.pendingUse&&!complete&&!expired)actions+='<button class="b" onclick="MPVipUI.requestUse(\''+p.id+'\')">Запросить согласие на использование</button>';
+  else if(p.owner===player&&!p.pendingUse&&!complete&&!expired&&!scheduled)actions+='<button class="b" onclick="MPVipUI.requestUse(\''+p.id+'\')">Запросить согласие на использование</button>';
   if(p.pendingTransfer&&p.pendingTransfer.to===player)actions+='<button class="b" onclick="MPVipUI.respondTransfer(\''+p.id+'\',true)">Принять передачу</button><button class="b s" onclick="MPVipUI.respondTransfer(\''+p.id+'\',false)">Отклонить передачу</button>';
   else if(p.owner===player&&!p.pendingTransfer)actions+='<button class="b s" onclick="MPVipUI.proposeTransfer(\''+p.id+'\')">Предложить передачу</button><button class="b s" onclick="MPVipUI.configure(\''+p.id+'\')">Настроить срок и использования</button>';
   actions+='<button class="b s" onclick="MPVipUI.download(\''+p.id+'\')">Скачать карточку</button><button class="b s" onclick="MPVipUI.share(\''+p.id+'\')">Поделиться карточкой</button>';
