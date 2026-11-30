@@ -47,6 +47,7 @@ function refreshStatus(pass){
  const used=Math.min(pass.usageLimit,Math.max(0,pass.usedCount));
  if(used>=pass.usageLimit)pass.status='used';
  else if(now()>pass.expiresAt)pass.status='expired';
+ else if(now()<Number(pass.startsAt||pass.receivedAt||0))pass.status='scheduled';
  else pass.status=used?'partial':'active';
 }
 function award(input){
@@ -62,7 +63,7 @@ function awardForOutcome(input){if(!input||input.success!==true)return null;retu
 function requestUse(passId,by){
  const p=find(passId);if(!p)throw new Error('Абонемент не найден');
  if(p.owner!==String(by))throw new Error('Запросить использование может только владелец');
- refreshStatus(p);if(p.status==='expired'||p.status==='used')throw new Error('Срок действия или лимит использований исчерпан');
+ refreshStatus(p);if(p.status==='scheduled')throw new Error('Абонемент ещё не вступил в силу');if(p.status==='expired'||p.status==='used')throw new Error('Срок действия или лимит использований исчерпан');
  if(p.pendingUse)throw new Error('Запрос на использование уже ожидает ответа');
  if(p.pendingTransfer)throw new Error('Сначала завершите или отмените передачу абонемента');
  p.pendingUse={requestedAt:now(),requestedBy:String(by),recipient:p.recipient};addHistory(p,'use-requested',by,'Ожидает согласия партнёра');persist();return p;
@@ -71,7 +72,7 @@ function respondUse(passId,by,accepted){
  const p=find(passId);if(!p||!p.pendingUse)throw new Error('Нет ожидающего запроса на использование');
  if(p.pendingUse.recipient!==String(by))throw new Error('Подтвердить использование может только получатель запроса');
  p.pendingUse=null;
- if(accepted&&now()>p.expiresAt){refreshStatus(p);addHistory(p,'use-expired',by,'Срок действия истёк до подтверждения');persist();throw new Error('Срок действия абонемента истёк до подтверждения');}
+ if(accepted&&(now()>p.expiresAt||now()<Number(p.startsAt||p.receivedAt||0))){refreshStatus(p);addHistory(p,'use-expired',by,'Период действия ещё не начался или уже истёк до подтверждения');persist();throw new Error('Абонемент ещё не действует или срок его действия истёк');}
  if(accepted){p.usedCount=Math.min(p.usageLimit,p.usedCount+1);addHistory(p,'use-approved',by,'Использование согласовано');}
  else addHistory(p,'use-declined',by,'Партнёр отказал в использовании');
  refreshStatus(p);persist();return p;
