@@ -1,4 +1,4 @@
-/* MP_BOOK_EXPORT_V2 — standalone ZIP with local media assets */
+/* MP_BOOK_EXPORT_V3 — standalone HTML with embedded media; legacy ZIP helper retained for tests only */
 (function(){
 'use strict';
 const encoder=new TextEncoder();
