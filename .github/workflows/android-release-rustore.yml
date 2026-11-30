@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version (for example 1.0.3)
+        description: Release version (for example 1.0.4)
         required: true
-        default: 1.0.3
+        default: 1.0.4
         type: string
 
 permissions:
@@ -63,7 +63,7 @@ jobs:
           test -s "$RUNNER_TEMP/mamchkin-release.jks"
       - name: Configure release signing
         env:
-          APP_VERSION_NAME: ${{ inputs.version || '1.0.3' }}
+          APP_VERSION_NAME: ${{ inputs.version || '1.0.4' }}
           APP_VERSION_CODE: ${{ github.run_number }}
         run: node scripts/configure-android-release-signing.mjs
       - name: Build signed release APK
@@ -86,7 +86,7 @@ jobs:
           "$APKSIGNER" verify --verbose android/app/build/outputs/apk/release/app-release.apk
       - name: Prepare release files
         env:
-          VERSION: ${{ inputs.version || '1.0.3' }}
+          VERSION: ${{ inputs.version || '1.0.4' }}
         run: |
           set -euo pipefail
           mkdir -p release
@@ -97,29 +97,29 @@ jobs:
         with:
           name: mamchkin-papchkin-rustore-release-apk
           path: |
-            release/Mamchkin-Papchkin-${{ inputs.version || '1.0.3' }}.apk
+            release/Mamchkin-Papchkin-${{ inputs.version || '1.0.4' }}.apk
             release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ inputs.version || '1.0.3' }}
-          name: Мамчкин & Папчкин v${{ inputs.version || '1.0.3' }}
+          tag_name: v${{ inputs.version || '1.0.4' }}
+          name: Мамчкин & Папчкин v${{ inputs.version || '1.0.4' }}
           generate_release_notes: true
           body: |
             ## Что вошло в релиз
 
-            - Интерактивная книга «Маленькая большая история» содержит только истории и материалы семейного архива; дневные заметки вынесены в отдельную книгу.
-            - Интерактивная «Книга заметок»: перелистывание страниц, даты, содержание и поиск.
-            - Закладки и избранное с отдельным хранением для каждой книги.
-            - «Закрытый клуб»: VIP-абонементы с редактируемым сроком действия, учётом использований, подтверждением, скачиванием и отправкой.
-            - Обновлённая Android-сборка, локальное хранение заметок и медиа.
-            - Все изменения, включённые в актуальную ветку main на момент сборки.
+            - Исправлено отображение фотографий в книге заметок: компактная рамка, сохранение пропорций и ограничение размера на странице.
+            - Режим сохранения: закрытый конверт с круглой восковой печатью «Опечатано» / «Введите пароль»; нажатие на печать открывает соответствующее письмо, новые письма по умолчанию защищены паролем.
+            - Секретный уровень: выбор исполнителя одной кнопкой Мамчкин / Папчкин, без отдельной настройки «Игрок 1 / Игрок 2».
+            - VIP-абонементы: независимое редактирование даты начала и окончания, а также лимита использований; купоны по умолчанию получают полноценный календарный период, а не один день.
+            - Книга памяти и книга заметок остаются отдельными интерактивными книгами; личные записи и медиа хранятся локально на устройстве.
+            - Все изменения включены в основную ветку main.
 
             APK собран как Release и проверен Android apksigner. Перед распространением рекомендуется проверить установку и обновление на целевом устройстве.
           files: |
-            release/Mamchkin-Papchkin-${{ inputs.version || '1.0.3' }}.apk
+            release/Mamchkin-Papchkin-${{ inputs.version || '1.0.4' }}.apk
             release/SHA256SUMS.txt
       - name: Remove temporary signing key
         if: always()
