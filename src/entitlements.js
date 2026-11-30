@@ -125,6 +125,7 @@ export function createEntitlementManager({
     if (hasPermanentAccess(ENTITLEMENT_KEYS.memoryBook)) {
       return { ok: true, source: 'purchase', full: true };
     }
+    if (memoryPreview) return { ok: true, source: 'preview_reward', full: false, alreadyUnlocked: true };
     if (!adsBridge || typeof adsBridge.showRewardedAd !== 'function') {
       return { ok: false, reason: 'rewarded_ads_unavailable' };
     }
