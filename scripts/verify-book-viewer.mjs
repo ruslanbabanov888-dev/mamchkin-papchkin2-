@@ -19,9 +19,10 @@ assert.ok(html.includes('localStorage.setItem(titleKey,currentTitle)')&&html.inc
 const bookViewer=await readFile(new URL('../book-viewer.js',import.meta.url),'utf8');
 assert.ok(html.includes('book-viewer.js')&&bookViewer.includes('МЕСТО ДЛЯ ФОТО')&&bookViewer.includes('МАЛЕНЬКАЯ')&&bookViewer.includes('БОЛЬШАЯ'),'Approved cream family-book cover and editable photo frame are missing');
 assert.ok(bookViewer.includes('touchstart')&&bookViewer.includes('ArrowRight')&&bookViewer.includes('toc-row')&&bookViewer.includes('localStorage.setItem'),'Interactive page turning, contents search and last-page persistence are missing');
+assert.ok(html.includes('class="memory-media"><img src="\'+src+\'"') && html.includes('max-height:170px') && html.includes('max-width:min(100%,240px)'), 'Notes book photos must be constrained inside a compact media frame');
 assert.ok(bookViewer.includes("const coverHeading=isNotes?'КНИГА")&&bookViewer.includes("title==='Маленькая большая история'"),'Notes and memory books must have independent dynamic cover titles');
 assert.ok(bookViewer.includes('summary:n.textContent'),'Contents search must index entry text, not only titles');
-assert.ok(bookViewer.includes("p.date+' — '")&&bookViewer.includes('max-height:230px')&&bookViewer.includes('.paper figure.memory-media img'),'Notes contents must include dates in titles and photos must fit within the page');
+assert.ok(bookViewer.includes("p.date+' — '")&&bookViewer.includes('max-height:170px')&&bookViewer.includes('.paper figure.memory-media img'),'Notes contents must include dates in titles and photos must fit within the page');
 assert.ok(html.includes('function svgTextBlock')&&!html.includes('<foreignObject')&&html.includes('vip-pass-custom'),'Premium VIP cards must use Android-safe pure SVG and editable coupon cards');
 assert.ok(html.includes('window.MPPrinter?.printHtml'),'PDF export must use the native printer bridge');
 assert.ok(html.includes('MP_BOOK_TITLE_KEY')&&html.includes('Маленькая большая история'),'Editable family book title is missing');
