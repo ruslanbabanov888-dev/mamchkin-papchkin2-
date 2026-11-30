@@ -39,13 +39,13 @@ function extension(mime){
 }
 window.MPBookExport={
  async createStandaloneHtml(html){
-  if(typeof html!=='string'||!/<html[\\s>]/i.test(html))throw new Error('Содержимое книги не собрано');
+  if(typeof html!=='string'||!/<html[\s>]/i.test(html))throw new Error('Содержимое книги не собрано');
   const parsed=new DOMParser().parseFromString(html,'text/html');
   for(const item of parsed.querySelectorAll('img[src],video[src],audio[src],source[src]')){
    const src=item.getAttribute('src')||'';
    if(src&&!src.startsWith('data:'))throw new Error('Не удалось подготовить автономную книгу: обнаружена внешняя или временная ссылка.');
   }
-  const charset=/<meta[^>]+charset\\s*=/i.test(html)?'':'<meta charset="utf-8">';
+  const charset=/<meta[^>]+charset\s*=/i.test(html)?'':'<meta charset="utf-8">';
   const offlineStyle='<style>.offline-action{display:inline-block;margin:8px;padding:8px 12px;border:1px solid #bd914d;border-radius:14px;color:#d9bd87;font:12px Arial,sans-serif}</style>';
   let standalone=html.replace(/<!doctype[^>]*>/i,'');
   standalone=standalone.replace(/<head([^>]*)>/i,match=>match+charset+offlineStyle);
