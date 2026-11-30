@@ -43,6 +43,11 @@ assert.equal(adCalls, 1);
 assert.equal((await manager.unlockForParty('waiting', 'party-1')).source, 'party_reward');
 assert.equal(adCalls, 1, 'one rewarded view must cover the selected deck for the whole party');
 assert.equal(manager.hasPartyAccess('waiting', 'party-2'), false);
+const pendingGate = createEntitlementManager({ adPlacementIds: placements, adsBridge: { async showRewardedAd({ rewardKey }) { await new Promise(resolve => setTimeout(resolve, 10)); return { earned: true, rewardKey }; } } });
+const firstPending = pendingGate.unlockForParty('team', 'same-party');
+const secondPending = await pendingGate.unlockForParty('team', 'same-party');
+assert.equal(secondPending.reason, 'reward_in_progress');
+assert.equal((await firstPending).ok, true);
 manager.endParty('party-1');
 assert.equal(manager.hasPartyAccess('waiting', 'party-1'), false);
 
