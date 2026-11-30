@@ -19,7 +19,7 @@ for (const [, attributes, source] of scripts) {
 assert.ok(parsedScripts > 0, 'No inline application scripts were checked');
 
 assert.ok(html.includes('const nativeApp=!!(window.Capacitor?.isNativePlatform?.()||/Capacitor/i.test(navigator.userAgent))') && html.includes('navigator.serviceWorker.getRegistrations()') && html.includes("k.startsWith('mamchkin-papchkin-')"), 'Native app must unregister stale PWA service workers without touching user data');
-assert.ok(html.includes('figure class="memory-media"') && html.includes('max-height:170px'), 'Notes book images must use a bounded page media frame');
+assert.ok(html.includes('figure class="memory-media"') && html.includes('max-height:120px') && html.includes('max-width:min(160px,100%)'), 'Notes book images must use a bounded page media frame');
 assert.ok(html.includes('MP_FAMILY_BOOK_V1'), 'Family media/book feature marker is missing');
 assert.ok(html.includes('awardForOutcome({success:ok') && html.includes("mode:'base'") && html.includes("mode:'waiting'"), 'Base and waiting challenge results must pass through the outcome-gated VIP resolver');
 assert.ok(html.includes("if(k==='secret'&&window.MPVipPasses)") && html.includes("eventId:k+") && html.includes('awardForOutcome({success:ok'), 'Secret Level results must use the same event-keyed VIP ledger');
