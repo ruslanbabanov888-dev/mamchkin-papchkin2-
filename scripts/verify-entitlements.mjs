@@ -69,6 +69,9 @@ const preview = await manager.openMemoryPreview();
 assert.equal(preview.ok, true);
 assert.equal(preview.full, false);
 assert.equal(manager.getSnapshot().memoryPreview, true);
+const previewCalls = adCalls;
+assert.equal((await manager.openMemoryPreview()).alreadyUnlocked, true);
+assert.equal(adCalls, previewCalls, 'preview must not ask for another ad during the same app session');
 
 const unavailable = createEntitlementManager();
 assert.deepEqual(await unavailable.purchase('waiting'), { ok: false, reason: 'native_pay_unavailable' });
