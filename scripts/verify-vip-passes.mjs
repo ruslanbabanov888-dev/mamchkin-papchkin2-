@@ -65,12 +65,12 @@ assert.equal(restarted.api.get(second.id).owner, 'Мамчкин');
 
 // Legacy migration copies explicitly-issued passes but does not erase the old data.
 const legacyRaw = JSON.stringify({ rewards: [
-  { id: 21, receivedAt: 1760000000000, usageLimit: 2, owner: 'Мамчкин', from: 'Папчкин', customTitle: 'Кино-вечер' },
-  { id: 22, status: 'Активен', expires: 1760000000000, owner: 'Папчкин' }
+  { id: 21, receivedAt: 1760000000000, usageLimit: 2, owner: 'Мамчкин', from: 'Папчкин', customTitle: 'Обычная карта награды' },
+  { id: 22, type: 'vip', vipId: 'legacy-vip-22', receivedAt: 1760000000000, usageLimit: 2, owner: 'Папчкин', customTitle: 'Явно отмеченный VIP' }
 ] });
 const migrated = boot({ mp2_secret: legacyRaw });
-assert.equal(migrated.api.list().length, 1);
-assert.equal(migrated.api.list()[0].title, 'Кино-вечер');
+assert.equal(migrated.api.list().length, 1, 'Ambiguous legacy reward cards must not be migrated as VIP');
+assert.equal(migrated.api.list()[0].title, 'Явно отмеченный VIP');
 assert.equal(migrated.values.get('mp2_secret'), legacyRaw);
 
 console.log('VIP verification passed: success award ledger, idempotency, use approval, voluntary transfer, configuration, restart persistence and safe legacy migration.');
