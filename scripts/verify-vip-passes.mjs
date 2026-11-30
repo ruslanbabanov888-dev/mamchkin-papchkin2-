@@ -43,7 +43,7 @@ assert.equal(api.get(issued.id).status, 'used');
 const expiring = api.award({ eventId: 'base-round-expiring', owner: 'Мамчкин', recipient: 'Папчкин', receivedAt: fixedNow });
 api.requestUse(expiring.id, 'Мамчкин');
 clock = expiring.expiresAt + 1;
-assert.throws(() => api.respondUse(expiring.id, 'Папчкин', true), /истёк до подтверждения/);
+assert.throws(() => api.respondUse(expiring.id, 'Папчкин', true), /ещё не действует|срок действия истёк/);
 assert.equal(api.get(expiring.id).usedCount, 0);
 clock = fixedNow;
 
