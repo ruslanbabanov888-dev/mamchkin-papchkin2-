@@ -19,6 +19,17 @@ for (const [, attributes, source] of scripts) {
 assert.ok(parsedScripts > 0, 'No inline application scripts were checked');
 
 assert.ok(html.includes('MP_FAMILY_BOOK_V1'), 'Family media/book feature marker is missing');
+assert.ok(html.includes('awardForOutcome({success:ok') && html.includes("mode:'base'") && html.includes("mode:'waiting'"), 'Base and waiting challenge results must pass through the outcome-gated VIP resolver');
+assert.ok(html.includes("if(k==='secret'&&window.MPVipPasses)") && html.includes("eventId:k+") && html.includes('awardForOutcome({success:ok'), 'Secret Level results must use the same event-keyed VIP ledger');
+assert.ok(html.includes('window.MPVipPasses.award') && html.includes('eventId'), 'VIP awards must be linked to unique challenge completion events');
+assert.ok(html.includes('vipPassesHtml()') && html.includes("'VIP-абонементы'"), 'The base Tickets screen must expose the separate issued VIP collection');
+assert.ok(html.includes('respondUse') && html.includes('respondTransfer'), 'VIP use and transfer must require recipient confirmation');
+assert.ok(html.includes('Награды Секретного уровня'), 'Secret Level regular reward cards must remain separate from VIP passes');
+assert.ok(prepare.includes("'vip-passes.js'"), 'Android WebView preparation must package the VIP ledger module');
+const releaseWorkflow = await read('../.github/workflows/android-release-rustore.yml');
+const verifyWorkflow = await read('../.github/workflows/verify.yml');
+assert.ok(releaseWorkflow.includes('add-android-document-saver.mjs'), 'Android release must install the system document picker bridge');
+assert.ok(verifyWorkflow.includes('configure-debug-app-id.mjs'), 'Debug test APK must use a separate package ID to avoid replacing user release data');
 assert.ok(html.includes("const MP_MEDIA_DB='mp2-family-media-v1'"), 'Local family media database is missing');
 assert.ok(html.includes("indexedDB.open(MP_MEDIA_DB,1)"), 'Family media must use persistent IndexedDB storage');
 assert.ok(html.includes('async function mpMediaSaveBlob'), 'Media attachment persistence is missing');
