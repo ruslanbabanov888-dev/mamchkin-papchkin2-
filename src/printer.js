@@ -18,17 +18,22 @@ async function toBase64(value) {
 async function writeBlobToCache(blob, fileName) {
   const path = 'mp-export-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '-' + safeName(fileName);
   const chunkSize = 512 * 1024;
-  for (let offset = 0; offset < blob.size; offset += chunkSize) {
-    const data = await toBase64(blob.slice(offset, Math.min(offset + chunkSize, blob.size)));
-    if (offset === 0) {
-      await Filesystem.writeFile({ path, data, directory: Directory.Cache, encoding: Encoding.BASE64, recursive: true });
-    } else {
-      await Filesystem.appendFile({ path, data, directory: Directory.Cache, encoding: Encoding.BASE64 });
+  try {
+    for (let offset = 0; offset < blob.size; offset += chunkSize) {
+      const data = await toBase64(blob.slice(offset, Math.min(offset + chunkSize, blob.size)));
+      if (offset === 0) {
+        await Filesystem.writeFile({ path, data, directory: Directory.Cache, encoding: Encoding.BASE64, recursive: true });
+      } else {
+        await Filesystem.appendFile({ path, data, directory: Directory.Cache, encoding: Encoding.BASE64 });
+      }
     }
+    const file = await Filesystem.getUri({ path, directory: Directory.Cache });
+    if (!file?.uri) throw new Error('Не удалось подготовить временный файл для Android');
+    return { path, uri: file.uri };
+  } catch (error) {
+    await removeCacheFile(path);
+    throw error;
   }
-  const file = await Filesystem.getUri({ path, directory: Directory.Cache });
-  if (!file?.uri) throw new Error('Не удалось подготовить временный файл для Android');
-  return { path, uri: file.uri };
 }
 async function removeCacheFile(path) {
   try { await Filesystem.deleteFile({ path, directory: Directory.Cache }); } catch (_) {}
