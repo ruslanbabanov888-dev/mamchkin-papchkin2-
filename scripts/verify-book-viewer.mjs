@@ -6,7 +6,7 @@ const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'
 const printer=await readFile(new URL('../src/printer.js',import.meta.url),'utf8');
 const prepare=await readFile(new URL('./prepare-web.mjs',import.meta.url),'utf8');
 assert.ok(html.includes('MP_BOOK_VIEWER_V2'),'In-app book viewer is missing');
-assert.ok(html.includes('Скачать интерактивную книгу')&&!html.includes("bar.append(makeButton('PDF / Печать'"),'Memory book must download as an interactive archive without PDF controls');
+assert.ok(html.includes('Скачать книгу для открытия (HTML)')&&html.includes('Скачать архив с медиа (ZIP)')&&!html.includes("bar.append(makeButton('PDF / Печать'"),'Memory book must provide a directly openable HTML export and a separate media archive without PDF controls');
 assert.ok(html.includes('<script src="notes-storage.js"></script><script src="printer.js"></script>'),'Printer bridge script tags are not correctly closed/loaded');
 assert.ok(html.includes('window.MPPrinter.saveBlob')&&html.includes('window.MPPrinter.shareBlob'),'Book download and sharing must be separate actions through the native bridge');
 assert.ok(html.includes('Поделиться книгой')&&!html.includes("window.open('about:blank'"),'Book preview and print fallback must not redirect to an external browser');
@@ -34,7 +34,7 @@ assert.ok(documentSaver.includes('bytesWritten')&&documentSaver.includes('output
 assert.ok(printer.includes('Filesystem.appendFile')&&printer.includes('chunkSize = 512 * 1024')&&documentSaver.includes('sourceUri')&&documentSaver.includes('InputStream'),'Large archives must be staged in chunks and copied natively without one huge base64 bridge payload');
 assert.ok(printer.includes('async function saveBlob('),'ZIP archive export must use the save bridge');
 const exporter=await readFile(new URL('../book-export.js',import.meta.url),'utf8');
-assert.ok(exporter.includes('createZip')&&exporter.includes('index.html'),'Standalone book ZIP exporter is missing');
+assert.ok(exporter.includes('createZip')&&exporter.includes('createStandaloneHtml')&&exporter.includes('index.html'),'Standalone HTML and ZIP book exporters are missing');
 assert.ok(bookViewer.includes('rotateY(-13deg)')&&bookViewer.includes('turn-next')&&bookViewer.includes('turn-prev'),'Book pages must have a visible 3D turning animation');
 assert.ok(exporter.includes("querySelectorAll('img[src],video[src],audio[src],source[src]')")&&exporter.includes("src.startsWith('data:')")&&exporter.includes("assets.push({name:path,data:decoded.bytes})"),'Offline ZIP export must package embedded media as separate archive assets');
 assert.ok(exporter.includes('Исходные записи на устройстве не изменяются'),'Offline ZIP export must preserve source records');
