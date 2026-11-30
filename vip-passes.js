@@ -94,6 +94,18 @@ function respondTransfer(passId,by,accepted){
  else addHistory(p,'transfer-declined',by,'Предложение передачи отклонено');
  persist();return p;
 }
+function configureDates(passId,by,startDate,endDate,limit){
+ const p=find(passId);if(!p)throw new Error('Абонемент не найден');
+ if(p.owner!==String(by))throw new Error('Настраивать абонемент может только владелец');
+ const parse=(value,end)=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||''));if(!m)return NaN;const d=new Date(+m[1],+m[2]-1,+m[3],end?23:0,end?59:0,end?59:0,end?999:0);return d.getFullYear()===+m[1]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3]?d.getTime():NaN};
+ const start=parse(startDate,false),end=parse(endDate,true);
+ if(!Number.isFinite(start)||!Number.isFinite(end)||end<start)throw new Error('Укажите корректные даты: окончание не может быть раньше начала');
+ limit=Math.max(1,Math.min(20,Math.floor(Number(limit)||1)));
+ if(limit<p.usedCount)throw new Error('Нельзя установить лимит ниже уже использованного количества');
+ p.startsAt=start;p.expiresAt=end;p.usageLimit=limit;
+ p.durationMonths=Math.max(1,(new Date(end).getFullYear()-new Date(start).getFullYear())*12+new Date(end).getMonth()-new Date(start).getMonth());
+ refreshStatus(p);addHistory(p,'dates-configured',by,'Период: '+String(startDate)+' — '+String(endDate)+'; использований: '+limit);persist();return p;
+}
 function configure(passId,by,months,limit){
  const p=find(passId);if(!p)throw new Error('Абонемент не найден');
  if(p.owner!==String(by))throw new Error('Настраивать абонемент может только владелец');
@@ -102,5 +114,5 @@ function configure(passId,by,months,limit){
  p.durationMonths=months;p.usageLimit=limit;p.expiresAt=monthEndFrom(p.receivedAt,months);refreshStatus(p);
  addHistory(p,'configured',by,'Срок: '+months+' мес.; использований: '+limit);persist();return p;
 }
-window.MPVipPasses={list:()=>state.passes.slice(),get:passId=>find(passId)||null,award,awardForOutcome,requestUse,respondUse,requestTransfer,respondTransfer,configure,monthEndFrom};
+window.MPVipPasses={list:()=>state.passes.slice(),get:passId=>find(passId)||null,award,awardForOutcome,requestUse,respondUse,requestTransfer,respondTransfer,configure,configureDates,monthEndFrom};
 })();
