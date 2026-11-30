@@ -45,16 +45,11 @@ window.MPBookExport={
    const src=item.getAttribute('src')||'';
    if(src&&!src.startsWith('data:'))throw new Error('Не удалось подготовить автономную книгу: обнаружена внешняя или временная ссылка.');
   }
-  parsed.querySelectorAll('button[onclick*="MPTimeCapsule"]').forEach(button=>{
-   const note=parsed.createElement('span');note.className='offline-action';note.textContent=button.textContent+' · это действие доступно в приложении';button.replaceWith(note);
-  });
-  if(!parsed.querySelector('meta[charset]')){
-   const meta=parsed.createElement('meta');meta.setAttribute('charset','utf-8');parsed.head.prepend(meta);
-  }
-  const style=parsed.createElement('style');
-  style.textContent='.offline-action{display:inline-block;margin:8px;padding:8px 12px;border:1px solid #bd914d;border-radius:14px;color:#d9bd87;font:12px Arial,sans-serif}';
-  parsed.head.appendChild(style);
-  return new Blob(['<!doctype html>\\n'+parsed.documentElement.outerHTML],{type:'text/html;charset=utf-8'});
+  const charset=/<meta[^>]+charset\\s*=/i.test(html)?'':'<meta charset="utf-8">';
+  const offlineStyle='<style>.offline-action{display:inline-block;margin:8px;padding:8px 12px;border:1px solid #bd914d;border-radius:14px;color:#d9bd87;font:12px Arial,sans-serif}</style>';
+  let standalone=html.replace(/<!doctype[^>]*>/i,'');
+  standalone=standalone.replace(/<head([^>]*)>/i,match=>match+charset+offlineStyle);
+  return new Blob(['<!doctype html>\\n'+standalone],{type:'text/html;charset=utf-8'});
  },
  async createZip(html){
   if(typeof html!=='string'||!/<html[\s>]/i.test(html))throw new Error('Содержимое книги не собрано');
