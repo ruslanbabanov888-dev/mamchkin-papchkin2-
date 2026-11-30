@@ -38,7 +38,9 @@ class TestParser {
   }
 }
 const window = {};
-runInNewContext(source, { window, DOMParser: TestParser, TextEncoder, Uint8Array, Uint32Array, Blob, atob, decodeURIComponent, Map, String, Number, Error });
+const fakeBlob = new Blob([new Uint8Array([9,8,7])], {type:'image/jpeg'});
+const fakeFetch = async src => ({ok:true,blob:async()=>fakeBlob});
+runInNewContext(source, { window, DOMParser: TestParser, TextEncoder, Uint8Array, Uint32Array, Blob, atob, btoa, fetch:fakeFetch, decodeURIComponent, Map, String, Number, Error });
 const image = 'data:image/png;base64,AQIDBA==';
 const audio = 'data:audio/mpeg;base64,BQYHCA==';
 const html = '<!doctype html><html><head><title>Тестовая книга</title><style>body{color:#222}</style></head><body><img src="' + image + '"><video controls src="data:video/mp4;base64,CQ=="></video><audio src="' + audio + '"></audio></body></html>';
@@ -47,7 +49,8 @@ assert.equal(standalone.type, 'text/html;charset=utf-8');
 const standaloneText = await standalone.text();
 assert.ok(standaloneText.includes('src="data:image/png;base64,AQIDBA=="'), 'Standalone HTML must keep embedded media so it opens without extracting an archive');
 assert.ok(standaloneText.includes('Тестовая книга'));
-await assert.rejects(() => window.MPBookExport.createStandaloneHtml('<html><head></head><body><img src="blob:temporary"></body></html>'), /внешняя или временная ссылка/);
+const blobStandalone = await window.MPBookExport.createStandaloneHtml('<html><head></head><body><img src="blob:temporary"></body></html>');
+assert.ok((await blobStandalone.text()).includes('data:image/jpeg;base64,CQgH'), 'Temporary media URLs must be embedded into the standalone HTML');
 const blob = await window.MPBookExport.createZip(html);
 assert.equal(blob.type, 'application/zip');
 const bytes = new Uint8Array(await blob.arrayBuffer());
