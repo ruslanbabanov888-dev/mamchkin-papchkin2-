@@ -31,6 +31,7 @@ export function createEntitlementManager({
   const ownedProductIds = new Set();
   const partyGrants = new Map();
   const usedRewards = new Set();
+  const pendingRewards = new Set();
   let memoryPreview = false;
 
   const productFor = (key) => productIds[key] || null;
@@ -92,16 +93,22 @@ export function createEntitlementManager({
 
     const rewardKey = deck + ':' + String(partyId);
     if (usedRewards.has(rewardKey)) return { ok: false, reason: 'reward_already_used' };
+    if (pendingRewards.has(rewardKey)) return { ok: false, reason: 'reward_in_progress' };
 
-    const result = await adsBridge.showRewardedAd({ placementId, rewardKey });
-    if (!result || result.earned !== true || result.rewardKey !== rewardKey) {
-      return { ok: false, reason: result?.reason || 'reward_not_earned' };
+    pendingRewards.add(rewardKey);
+    try {
+      const result = await adsBridge.showRewardedAd({ placementId, rewardKey });
+      if (!result || result.earned !== true || result.rewardKey !== rewardKey) {
+        return { ok: false, reason: result?.reason || 'reward_not_earned' };
+      }
+
+      usedRewards.add(rewardKey);
+      if (!partyGrants.has(String(partyId))) partyGrants.set(String(partyId), new Set());
+      partyGrants.get(String(partyId)).add(deck);
+      return { ok: true, source: 'party_reward', deck, partyId: String(partyId) };
+    } finally {
+      pendingRewards.delete(rewardKey);
     }
-
-    usedRewards.add(rewardKey);
-    if (!partyGrants.has(String(partyId))) partyGrants.set(String(partyId), new Set());
-    partyGrants.get(String(partyId)).add(deck);
-    return { ok: true, source: 'party_reward', deck, partyId: String(partyId) };
   }
 
   function endParty(partyId) {
