@@ -42,6 +42,12 @@ runInNewContext(source, { window, DOMParser: TestParser, TextEncoder, Uint8Array
 const image = 'data:image/png;base64,AQIDBA==';
 const audio = 'data:audio/mpeg;base64,BQYHCA==';
 const html = '<!doctype html><html><head><title>Тестовая книга</title><style>body{color:#222}</style></head><body><img src="' + image + '"><video controls src="data:video/mp4;base64,CQ=="></video><audio src="' + audio + '"></audio></body></html>';
+const standalone = await window.MPBookExport.createStandaloneHtml(html);
+assert.equal(standalone.type, 'text/html;charset=utf-8');
+const standaloneText = await standalone.text();
+assert.ok(standaloneText.includes('src="data:image/png;base64,AQIDBA=="'), 'Standalone HTML must keep embedded media so it opens without extracting an archive');
+assert.ok(standaloneText.includes('Тестовая книга'));
+await assert.rejects(() => window.MPBookExport.createStandaloneHtml('<html><head></head><body><img src="blob:temporary"></body></html>'), /внешняя или временная ссылка/);
 const blob = await window.MPBookExport.createZip(html);
 assert.equal(blob.type, 'application/zip');
 const bytes = new Uint8Array(await blob.arrayBuffer());
