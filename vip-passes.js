@@ -17,7 +17,7 @@ function read(){
  try{
   const legacy=JSON.parse(localStorage.getItem(LEGACY)||'{}');
   for(const item of Array.isArray(legacy.rewards)?legacy.rewards:[]){
-   if(!item||!(item.receivedAt||item.startsAt)||!item.usageLimit)continue;
+   if(!item||!(item.type==='vip'||item.kind==='vip'||item.vipPass===true||item.vipId)||!(item.receivedAt||item.startsAt)||!item.usageLimit)continue;
    const eventId='legacy-secret-'+String(item.id||state.passes.length);
    if(state.events.includes(eventId))continue;
    const receivedAt=Number(item.receivedAt||item.startsAt||item.id)||now();
@@ -60,7 +60,7 @@ function requestUse(passId,by){
  const p=find(passId);if(!p)throw new Error('Абонемент не найден');
  if(p.owner!==String(by))throw new Error('Запросить использование может только владелец');
  refreshStatus(p);if(p.status==='expired'||p.status==='used')throw new Error('Срок действия или лимит использований исчерпан');
- if(p.pendingUse)throw new Error('Запрос на использование уже ожидает ответа');
+ if(p.pendingUse)throw new Error('Запрос на использование уже ожидает ответа');\n if(p.pendingTransfer)throw new Error('Сначала завершите или отмените передачу абонемента');
  p.pendingUse={requestedAt:now(),requestedBy:String(by),recipient:p.recipient};addHistory(p,'use-requested',by,'Ожидает согласия партнёра');persist();return p;
 }
 function respondUse(passId,by,accepted){
@@ -76,7 +76,7 @@ function requestTransfer(passId,by,to){
  const p=find(passId);if(!p)throw new Error('Абонемент не найден');
  if(p.owner!==String(by))throw new Error('Передать абонемент может только владелец');
  if(!to||String(to)===p.owner)throw new Error('Укажите другого владельца');
- if(p.pendingTransfer)throw new Error('Передача уже ожидает ответа');
+ if(p.pendingTransfer)throw new Error('Передача уже ожидает ответа');\n refreshStatus(p);if(p.status==='expired'||p.status==='used')throw new Error('Истёкший или использованный абонемент нельзя передать');\n if(p.pendingUse)throw new Error('Сначала завершите запрос на использование');
  p.pendingTransfer={from:p.owner,to:String(to),requestedAt:now()};addHistory(p,'transfer-requested',by,'Ожидает добровольного принятия: '+String(to));persist();return p;
 }
 function respondTransfer(passId,by,accepted){
