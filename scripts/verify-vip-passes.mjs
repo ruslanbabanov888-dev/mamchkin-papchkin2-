@@ -73,4 +73,8 @@ assert.equal(migrated.api.list().length, 1, 'Ambiguous legacy reward cards must 
 assert.equal(migrated.api.list()[0].title, 'Явно отмеченный VIP');
 assert.equal(migrated.values.get('mp2_secret'), legacyRaw);
 
+const corruptRaw = '{not valid json';
+const corrupt = boot({ mp2_vip_passes_v1: corruptRaw });
+assert.equal(corrupt.values.get('mp2_vip_passes_v1_recovery'), corruptRaw, 'Unreadable VIP data must be retained as a recovery copy');
+
 console.log('VIP verification passed: success award ledger, idempotency, use approval, voluntary transfer, configuration, restart persistence and safe legacy migration.');
