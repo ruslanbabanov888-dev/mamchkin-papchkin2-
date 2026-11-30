@@ -6,13 +6,13 @@ const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'
 const printer=await readFile(new URL('../src/printer.js',import.meta.url),'utf8');
 const prepare=await readFile(new URL('./prepare-web.mjs',import.meta.url),'utf8');
 assert.ok(html.includes('MP_BOOK_VIEWER_V2'),'In-app book viewer is missing');
-assert.ok(html.includes('Скачать книгу для открытия (HTML)')&&html.includes('Скачать архив с медиа (ZIP)')&&!html.includes("bar.append(makeButton('PDF / Печать'"),'Memory book must provide a directly openable HTML export and a separate media archive without PDF controls');
+assert.ok(html.includes('Скачать книгу для открытия (HTML)')&&!html.includes('Скачать архив с медиа (ZIP)')&&!html.includes('Поделиться книгой')&&!html.includes("bar.append(makeButton('PDF / Печать'"),'Book export must expose only the directly openable standalone HTML file');
 assert.ok(html.includes('<script src="notes-storage.js"></script><script src="printer.js"></script>'),'Printer bridge script tags are not correctly closed/loaded');
 assert.ok(html.includes('window.MPPrinter.saveBlob')&&html.includes('window.MPPrinter.shareBlob'),'Book download and sharing must be separate actions through the native bridge');
 const secretCardSection=html.slice(html.indexOf('function renderSecretCards()'),html.indexOf('tmRender='));
-assert.ok(secretCardSection.includes('Скачать карточку')&&secretCardSection.includes('Поделиться карточкой')&&secretCardSection.includes('MPVipUI.download')&&secretCardSection.includes('MPVipUI.share'),'Secret Club VIP cards must expose working download and share actions');
+assert.ok(secretCardSection.includes('Скачать карточку')&&secretCardSection.includes('Поделиться карточкой')&&secretCardSection.includes('MPVipUI.download')&&secretCardSection.includes('MPVipUI.share')&&secretCardSection.includes('MPVipUI.downloadReward')&&secretCardSection.includes('MPVipUI.shareReward'),'Secret Club VIP cards and editable coupons must expose download and share actions');
 assert.ok(html.includes('repeating-linear-gradient(45deg')&&html.includes('id="geom"')&&html.includes('stroke="#d8bd7d"'),'VIP passes must use premium navy-and-gold geometric ticket styling');
-assert.ok(html.includes('Поделиться книгой')&&!html.includes("window.open('about:blank'"),'Book preview and print fallback must not redirect to an external browser');
+assert.ok(!html.includes('Скачать архив с медиа (ZIP)')&&!html.includes("window.open('about:blank'"),'Book preview must not expose the unsupported ZIP flow or redirect to an external browser');
 assert.ok(!html.includes('https://github.com')&&!html.includes('http://github.com'),'Book screens must not contain direct navigation to GitHub');
 assert.ok(html.includes('Переименовать')&&html.includes('Изменить обложку'),'Book title and cover editing controls are missing');
 assert.ok(html.includes('localStorage.setItem(titleKey,currentTitle)')&&html.includes('localStorage.setItem(coverKey,coverData)'),'Book title and cover must persist on device');
@@ -21,6 +21,8 @@ assert.ok(html.includes('book-viewer.js')&&bookViewer.includes('МЕСТО ДЛ�
 assert.ok(bookViewer.includes('touchstart')&&bookViewer.includes('ArrowRight')&&bookViewer.includes('toc-row')&&bookViewer.includes('localStorage.setItem'),'Interactive page turning, contents search and last-page persistence are missing');
 assert.ok(bookViewer.includes("const coverHeading=isNotes?'КНИГА")&&bookViewer.includes("title==='Маленькая большая история'"),'Notes and memory books must have independent dynamic cover titles');
 assert.ok(bookViewer.includes('summary:n.textContent'),'Contents search must index entry text, not only titles');
+assert.ok(bookViewer.includes("p.date+' — '")&&bookViewer.includes('max-height:230px')&&bookViewer.includes('.paper figure.memory-media img'),'Notes contents must include dates in titles and photos must fit within the page');
+assert.ok(html.includes('function svgTextBlock')&&!html.includes('<foreignObject')&&html.includes('vip-pass-custom'),'Premium VIP cards must use Android-safe pure SVG and editable coupon cards');
 assert.ok(html.includes('window.MPPrinter?.printHtml'),'PDF export must use the native printer bridge');
 assert.ok(html.includes('MP_BOOK_TITLE_KEY')&&html.includes('Маленькая большая история'),'Editable family book title is missing');
 assert.ok(html.includes('mpBookPresent(doc,bookTitle)')&&html.includes('mpBookPresent(doc,notesBookTitle)'),'Both books must use the in-app viewer');
