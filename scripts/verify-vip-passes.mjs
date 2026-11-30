@@ -54,6 +54,10 @@ assert.equal(new Date(api.get(dated.id).startsAt).getDate(), 2);
 assert.equal(new Date(api.get(dated.id).expiresAt).getDate(), 5);
 assert.equal(api.get(dated.id).usageLimit, 2);
 assert.throws(() => api.configureDates(dated.id, 'Мамчкин', '2026-03-10', '2026-03-01', 2), /окончание не может быть раньше/);
+const future = api.award({ eventId: 'base-round-future', owner: 'Мамчкин', recipient: 'Папчкин' });
+api.configureDates(future.id, 'Мамчкин', '2026-02-10', '2026-03-10', 1);
+assert.equal(api.get(future.id).status, 'scheduled', 'A future-dated pass must remain scheduled until its start date');
+assert.throws(() => api.requestUse(future.id, 'Мамчкин'), /ещё не вступил в силу/);
 
 // Configuration and voluntary transfer.
 const second = api.award({ eventId: 'base-round-2', owner: 'Папчкин', recipient: 'Мамчкин' });
