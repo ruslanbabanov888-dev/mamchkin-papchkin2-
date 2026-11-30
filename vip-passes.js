@@ -8,11 +8,14 @@ function monthEndFrom(start,months){
 }
 function id(){return 'vip-'+now().toString(36)+'-'+Math.random().toString(36).slice(2,10)}
 function read(){
+ let previousRaw=null;
  try{
-  const raw=JSON.parse(localStorage.getItem(KEY)||'null');
+  previousRaw=localStorage.getItem(KEY);
+  const raw=JSON.parse(previousRaw||'null');
   if(raw&&raw.version===1&&Array.isArray(raw.passes)&&Array.isArray(raw.events))return raw;
  }catch(_){}
  const state={version:1,passes:[],events:[]};
+ if(previousRaw){try{localStorage.setItem(KEY+'_recovery',previousRaw)}catch(_){}}
  // Copy only records carrying explicit markers from the former VIP implementation.
  try{
   const legacy=JSON.parse(localStorage.getItem(LEGACY)||'{}');
