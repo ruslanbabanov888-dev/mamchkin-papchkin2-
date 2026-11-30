@@ -78,8 +78,12 @@ async function shareBlob(blob, fileName = 'Семейная книга.zip', mim
   const name = safeName(fileName);
   if (Capacitor.isNativePlatform()) {
     const cached = await writeBlobToCache(blob, name);
-    const shared = await Share.share({ title: name, text: mimeType === 'image/png' ? 'VIP-абонемент Мамчкин & Папчкин' : 'Интерактивная семейная книга', files: [cached.uri], dialogTitle: 'Поделиться файлом' });
-    return { shared: true, method: 'android-share', activityType: shared?.activityType || null };
+    try {
+      const shared = await Share.share({ title: name, text: mimeType === 'image/png' ? 'VIP-абонемент Мамчкин & Папчкин' : 'Интерактивная семейная книга', files: [cached.uri], dialogTitle: 'Поделиться файлом' });
+      return { shared: true, method: 'android-share', activityType: shared?.activityType || null };
+    } finally {
+      await removeCacheFile(cached.path);
+    }
   }
   const file = new File([blob], name, { type: mimeType });
   if (navigator.share && navigator.canShare?.({ files: [file] })) {
