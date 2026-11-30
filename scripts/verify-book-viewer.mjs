@@ -72,5 +72,9 @@ assert.ok(bookViewer.includes('data-mark="bookmark"')&&bookViewer.includes('data
 assert.ok(bookViewer.includes('data-filter="bookmarks"')&&bookViewer.includes('data-filter="favorites"'),'Contents must expose separate bookmark and favorite filters');
 assert.ok(bookViewer.includes('writeMarks(')&&bookViewer.includes('readMarks('),'Bookmarks and favorites must persist and restore on device');
 assert.ok(html.includes('MPBookViewer?.decorate(out,{title:currentTitle,photo:coverData})'),'Both book previews and exports must use the interactive viewer with the saved cover photo');
+const memoryBuilder=html.slice(html.indexOf('memBookOpen=async function(){'),html.indexOf('notesBookOpen=async function(){',html.indexOf('memBookOpen=async function(){')));
+assert.ok(memoryBuilder.includes("ownerType==='memory'")&&memoryBuilder.includes("mpOwnerKey('memory',i)"),'Family memory book must be built only from memory-archive records');
+assert.ok(!memoryBuilder.includes('familyNotes')&&!memoryBuilder.includes("mpOwnerKey('note'")&&!memoryBuilder.includes('notesHtml'),'Daily notes must never be merged into the family memory book');
+assert.ok(memoryBuilder.includes('MM.st[i+1]|0')||memoryBuilder.includes('(MM.st[i]|0)===2'),'Family book must include only stories explicitly marked completed');
 assert.ok(prepare.includes("'book-viewer.js'"),'Android WebView preparation must package the interactive book viewer');
 console.log('Book viewer verification passed.');
