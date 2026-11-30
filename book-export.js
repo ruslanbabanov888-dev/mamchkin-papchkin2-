@@ -49,7 +49,7 @@ window.MPBookExport={
   const offlineStyle='<style>.offline-action{display:inline-block;margin:8px;padding:8px 12px;border:1px solid #bd914d;border-radius:14px;color:#d9bd87;font:12px Arial,sans-serif}</style>';
   let standalone=html.replace(/<!doctype[^>]*>/i,'');
   standalone=standalone.replace(/<head([^>]*)>/i,match=>match+charset+offlineStyle);
-  return new Blob(['<!doctype html>\\n'+standalone],{type:'text/html;charset=utf-8'});
+  return new Blob(['<!doctype html>'+standalone],{type:'text/html;charset=utf-8'});
  },
  async createZip(html){
   if(typeof html!=='string'||!/<html[\s>]/i.test(html))throw new Error('Содержимое книги не собрано');
