@@ -1,4 +1,4 @@
-/* MP_BOOK_EXPORT_V2 — standalone ZIP with local media assets */
+/* MP_BOOK_EXPORT_V3 — standalone HTML with embedded media; legacy ZIP helper retained for tests only */
 (function(){
 'use strict';
 const encoder=new TextEncoder();
@@ -43,7 +43,17 @@ window.MPBookExport={
   const parsed=new DOMParser().parseFromString(html,'text/html');
   for(const item of parsed.querySelectorAll('img[src],video[src],audio[src],source[src]')){
    const src=item.getAttribute('src')||'';
-   if(src&&!src.startsWith('data:'))throw new Error('Не удалось подготовить автономную книгу: обнаружена внешняя или временная ссылка.');
+   if(!src||src.startsWith('data:'))continue;
+   if(src.startsWith('blob:')){
+    const response=await fetch(src);
+    if(!response.ok)throw new Error('Не удалось прочитать временное фото или аудио для экспорта');
+    const blob=await response.blob(),bytes=new Uint8Array(await blob.arrayBuffer());
+    let binary='';
+    for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+    item.setAttribute('src','data:'+(blob.type||'application/octet-stream')+';base64,'+btoa(binary));
+    continue;
+   }
+   throw new Error('Не удалось подготовить автономную книгу: обнаружена внешняя ссылка '+src.slice(0,80));
   }
   const charset=/<meta[^>]+charset\s*=/i.test(html)?'':'<meta charset="utf-8">';
   const offlineStyle='<style>.offline-action{display:inline-block;margin:8px;padding:8px 12px;border:1px solid #bd914d;border-radius:14px;color:#d9bd87;font:12px Arial,sans-serif}</style>';
