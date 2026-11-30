@@ -763,7 +763,7 @@ function tmReplaceOutcome(k){let x=k=='team'?TM:SC,g=x.round;if(!g||!g.done)retu
 
 function tmReplace(k){let x=k=='team'?TM:SC,g=x.round;if(!g||g.done)return;g.c=tmPick(k,'c');g.flip=0;g.tm=0;g.end=0;x.history.unshift('Испытание заменено без штрафа');tmSave(k);go()}
 function tmBack(k){let x=k=='team'?TM:SC;x.round=null;clearInterval(tmClock);tmSave(k);go()}
-function tmNext(k){let x=k=='team'?TM:SC;x.round=null;if(k=='secret')x.turn=1-x.turn;clearInterval(tmClock);tmSave(k);go()}
+function tmNext(k){let x=k=='team'?TM:SC;x.round=null;clearInterval(tmClock);tmSave(k);go()}
 
 
 function tmResume(){let k=dm=='team'?'team':dm=='secret'?'secret':null;if(!k)return;let x=k=='team'?TM:SC,g=x.round;if(!g||g.done||g.tm!=1||!g.end||tmClock)return;tmClock=setInterval(()=>{let n=Math.max(0,Math.ceil((g.end-Date.now())/1000)),e=document.getElementById('tmclock');if(e)e.textContent=fmt(n);if(!n){g.tm=2;g.end=0;tmSave(k);clearInterval(tmClock);tmClock=null;if(e)e.textContent='ВРЕМЯ ВЫШЛО'}},250)}
