@@ -47,6 +47,14 @@ assert.throws(() => api.respondUse(expiring.id, 'Папчкин', true), /ист
 assert.equal(api.get(expiring.id).usedCount, 0);
 clock = fixedNow;
 
+// Explicit calendar dates are independently editable and include the full end date.
+const dated = api.award({ eventId: 'base-round-dated', owner: 'Мамчкин', recipient: 'Папчкин' });
+api.configureDates(dated.id, 'Мамчкин', '2026-02-02', '2026-03-05', 2);
+assert.equal(new Date(api.get(dated.id).startsAt).getDate(), 2);
+assert.equal(new Date(api.get(dated.id).expiresAt).getDate(), 5);
+assert.equal(api.get(dated.id).usageLimit, 2);
+assert.throws(() => api.configureDates(dated.id, 'Мамчкин', '2026-03-10', '2026-03-01', 2), /окончание не может быть раньше/);
+
 // Configuration and voluntary transfer.
 const second = api.award({ eventId: 'base-round-2', owner: 'Папчкин', recipient: 'Мамчкин' });
 api.configure(second.id, 'Папчкин', 2, 3);
@@ -60,7 +68,7 @@ assert.ok(api.get(second.id).history.some(item => item.action === 'transfer-acce
 
 // State survives a simulated app restart.
 const restarted = boot({ mp2_vip_passes_v1: values.get('mp2_vip_passes_v1') });
-assert.equal(restarted.api.list().length, 3);
+assert.equal(restarted.api.list().length, 4);
 assert.equal(restarted.api.get(second.id).owner, 'Мамчкин');
 
 // Legacy migration copies explicitly-issued passes but does not erase the old data.
