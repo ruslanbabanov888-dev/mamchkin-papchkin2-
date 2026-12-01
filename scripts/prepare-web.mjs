@@ -11,7 +11,7 @@ const files = [
   'book-export.js',
   'book-viewer.js',
   'vip-passes.js',
-  'time-capsule.js',
+  'time-capsule.js',\n  'yandex-rewarded-ads.js',
   'emblem.png',
   'h-waiting.jpg',
   'h-team.jpg',
