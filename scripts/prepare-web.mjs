@@ -39,9 +39,7 @@ for (const file of files) {
 
 await cp(resolve(root, 'assets/audio'), resolve(webDir, 'assets/audio'), { recursive: true });
 
-// Load the Telegram bridge before the application's inline scripts. The
-// official Telegram SDK is harmless in ordinary browsers and enables the
-// same built web bundle to run as a Mini App.
+// Load Telegram's official SDK and the compatibility bridge before app scripts.
 const webIndexPath = resolve(webDir, 'index.html');
 let webIndex = await readFile(webIndexPath, 'utf8');
 if (!webIndex.includes('telegram-webapp.js')) {
