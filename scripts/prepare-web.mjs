@@ -43,8 +43,8 @@ await cp(resolve(root, 'assets/audio'), resolve(webDir, 'assets/audio'), { recur
 const webIndexPath = resolve(webDir, 'index.html');
 let webIndex = await readFile(webIndexPath, 'utf8');
 if (!webIndex.includes('telegram-webapp.js')) {
-  const scripts = '<script src="https://telegram.org/js/telegram-web-app.js"></script>\\n<script src="./telegram-webapp.js"></script>\\n';
-  webIndex = webIndex.replace(/<head([^>]*)>/i, match => match + '\\n' + scripts);
+  const scripts = '<script src="https://telegram.org/js/telegram-web-app.js"></script>\n<script src="./telegram-webapp.js"></script>\n';
+  webIndex = webIndex.replace(/<head([^>]*)>/i, match => match + '\n' + scripts);
   await writeFile(webIndexPath, webIndex, 'utf8');
 }
 
