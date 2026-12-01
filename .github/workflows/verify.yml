@@ -51,7 +51,8 @@ jobs:
       - name: Configure Android permissions and native plugins
         run: |
           node scripts/add-android-audio-permissions.mjs
-          node scripts/add-android-document-saver.mjs\n          node scripts/add-android-yandex-ads.mjs
+          node scripts/add-android-document-saver.mjs
+          node scripts/add-android-yandex-ads.mjs
           node scripts/install-android-icon.mjs
       - name: Sync Capacitor
         run: npx cap sync android
