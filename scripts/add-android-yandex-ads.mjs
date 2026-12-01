@@ -13,8 +13,10 @@ await mkdir(javaDir, { recursive: true });
 
 let settings = await readFile(settingsPath, 'utf8');
 if (!settings.includes('https://ads.maven.yandex.net/')) {
+  const dependencyBlock = settings.indexOf('dependencyResolutionManagement');
+  if (dependencyBlock < 0) throw new Error('settings.gradle: dependencyResolutionManagement block not found');
   const repositoriesMarker = 'repositories {';
-  const start = settings.indexOf(repositoriesMarker);
+  const start = settings.indexOf(repositoriesMarker, dependencyBlock);
   if (start < 0) throw new Error('settings.gradle: dependency repositories block not found');
   const insertAt = start + repositoriesMarker.length;
   settings = settings.slice(0, insertAt) + `
