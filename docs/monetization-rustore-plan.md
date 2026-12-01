@@ -33,9 +33,11 @@ Do not invent or hardcode production values. The following values must come from
 - Yandex Advertising Network app ID and rewarded ad unit IDs for each reward placement.
 - Approved age/privacy classification and SDK request configuration.
 
-SDK versions verified against official documentation on 30 November 2026:
-- RuStore Pay SDK 11.1.0 is the version RuStore currently recommends.
+SDK versions verified against official documentation on 1 December 2026:
+- RuStore Pay SDK 11.2.0 with BOM 2026.10.01 is the current Kotlin/Java version.
 - Yandex Mobile Ads Android SDK 8.7.0 is currently listed as latest.
+
+Yandex Mobile Ads 8.7.0 has been added to the Android build and a native Capacitor rewarded-ad bridge is being integrated. Automatic initialization is disabled; the bridge requires explicit age-restriction, user-consent, and location-tracking flags before it can initialize. Real ad unit IDs are not hardcoded. RuStore Pay is not yet added because the app ID and unique deeplink scheme must come from RuStore Console.
 
 Use test products and test ad placements until sandbox and physical-device acceptance is complete. Do not ship production SDK activation with placeholder IDs.
 
