@@ -39,6 +39,8 @@ jobs:
         run: npm run verify:supabase
       - name: Build native printer bridge
         run: npm run build:printer
+      - name: Build Yandex rewarded bridge
+        run: npm run build:yandex-rewarded-ads
       - name: Prepare web assets
         run: npm run prepare:web
       - name: Build native notes storage adapter
@@ -49,6 +51,8 @@ jobs:
         run: node scripts/add-android-audio-permissions.mjs
       - name: Install Android system document picker bridge
         run: node scripts/add-android-document-saver.mjs
+      - name: Install Yandex rewarded ads bridge
+        run: node scripts/add-android-yandex-ads.mjs
       - name: Install app launcher icons
         run: node scripts/install-android-icon.mjs
       - name: Sync Capacitor

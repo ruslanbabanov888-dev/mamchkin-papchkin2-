@@ -38,6 +38,8 @@ jobs:
         run: npm run verify
       - name: Build printer and document bridge
         run: npm run build:printer
+      - name: Build Yandex rewarded bridge
+        run: npm run build:yandex-rewarded-ads
       - name: Prepare WebView assets
         run: npm run prepare:web
       - name: Build native notes adapter
@@ -50,6 +52,7 @@ jobs:
         run: |
           node scripts/add-android-audio-permissions.mjs
           node scripts/add-android-document-saver.mjs
+          node scripts/add-android-yandex-ads.mjs
           node scripts/install-android-icon.mjs
       - name: Sync Capacitor
         run: npx cap sync android
