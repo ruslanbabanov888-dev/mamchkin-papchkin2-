@@ -69,41 +69,38 @@ async function saveBlob(blob, fileName = 'Семейная книга.zip', mime
     }
   }
 
-  // Telegram WebView on Android usually has no File System Access API.
-  // Prefer the native Android share sheet (where users can choose Downloads/Files),
-  // then fall back to a standard browser download.
-  if (typeof window.showSaveFilePicker === 'function') {
-    const extension = /\\.[a-z0-9]+$/i.exec(name)?.[0] || (mimeType === 'application/zip' ? '.zip' : mimeType === 'image/png' ? '.png' : '.html');
+  // Web / Telegram Mini App: keep the file on-device and hand it to Android's
+  // native share sheet. No upload or server-side copy is involved.
+  const file = new File([blob], name, { type: mimeType });
+  if (typeof navigator.share === 'function') {
     try {
-      const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: mimeType === 'application/zip' ? 'ZIP-архив' : mimeType === 'image/png' ? 'Изображение PNG' : 'Файл', accept: { [mimeType]: [extension] } }] });
-      const writable = await handle.createWritable();
-      await writable.write(blob);
-      await writable.close();
-      return { saved: true, method: 'browser-file-picker', name };
+      // Some Android WebViews expose share() but report canShare(files) incorrectly.
+      // Let the native share implementation make the final capability decision.
+      await navigator.share({ title: name, files: [file] });
+      return { saved: true, method: 'web-share', name };
     } catch (error) {
+      // A user cancellation is final: never unexpectedly open/download the file.
       if (error?.name === 'AbortError') throw error;
-      // Continue to compatible fallbacks if the picker exists but is blocked by the WebView.
+      console.warn('Native file sharing is unavailable; trying browser fallback', error);
     }
   }
 
-  const file = new File([blob], name, { type: mimeType });
-  if (navigator.share && navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ title: name, files: [file] });
-    return { saved: true, method: 'web-share', name };
-  }
-
+  // Last resort for browsers without file sharing. Open the generated HTML/blob
+  // directly so the user can use the browser's own Save/Download command.
   const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.download = name;
+  link.style.display = 'none';
+  document.body.appendChild(link);
   try {
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    link.style.display = 'none';
-    document.body.appendChild(link);
     link.click();
-    link.remove();
-    return { saved: true, method: 'browser-download', name };
+    return { saved: false, method: 'browser-open', name };
   } finally {
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
   }
 }
 async function shareBlob(blob, fileName = 'Семейная книга.zip', mimeType = 'application/zip') {
