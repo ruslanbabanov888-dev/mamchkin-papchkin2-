@@ -1125,7 +1125,7 @@ mpMediaRefresh();
   for(const m of list||[]){
    const src=await mpDataUrl(m.blob);
    if(m.type==='image'){const imageClass=mediaClass||'memory-media-large',imageStyle=mediaClass==='notes-media'?'display:block;width:auto!important;height:auto!important;max-width:min(360px,100%)!important;max-height:300px!important;object-fit:contain':'display:block;width:auto!important;height:auto!important;max-width:100%!important;max-height:620px!important;object-fit:contain';out+='<figure class="memory-media '+imageClass+'"><img src="'+src+'" alt="Семейная фотография" style="'+imageStyle+'"></figure>'}
-   else if(m.type==='video')out+='<figure class="memory-media'+mediaClassAttr+'"><video controls playsinline preload="metadata" src="'+src+'"></video></figure>';
+   else if(m.type==='video'){const videoClass=mediaClass||'memory-media-large';out+='<figure class="memory-media '+videoClass+'"><video controls playsinline preload="metadata" src="'+src+'"></video></figure>'}
    else out+='<figure class="memory-media audio'+mediaClassAttr+'"><div class="audio-label">Голосовое воспоминание</div><audio controls preload="metadata" src="'+src+'"></audio></figure>';
   }
   return out;
