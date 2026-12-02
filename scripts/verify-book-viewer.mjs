@@ -71,6 +71,7 @@ assert.ok(html.includes("filter(m=>m.type==='image'||m.type==='audio')"),'Family
 const audioPermissions=await readFile(new URL('../scripts/add-android-audio-permissions.mjs',import.meta.url),'utf8');
 assert.ok(audioPermissions.includes('android.permission.RECORD_AUDIO')&&audioPermissions.includes('android.permission.MODIFY_AUDIO_SETTINGS'),'Android builds must declare microphone and audio-routing permissions');
 assert.ok(bookViewer.includes('MP_INTERACTIVE_BOOKS_V2'),'Updated interactive book viewer is missing');
+assert.ok(bookViewer.includes('.paper figure.memory-media:has(video)')&&bookViewer.includes('max-width:min(650px,100%)')&&bookViewer.includes('aspect-ratio:16/9'),'Family memory-book videos must expand to the page content width while keeping a 16:9 frame within page bounds');
 const viewerSandbox={window:{},DOMParser:class{parseFromString(){return {title:'Тестовая книга',querySelector(){return null},querySelectorAll(){return []}}}}};
 runInNewContext(bookViewer,viewerSandbox);
 const generatedViewer=viewerSandbox.window.MPBookViewer.decorate('<!doctype html><html><head><title>Тестовая книга</title></head><body></body></html>',{title:'Тестовая книга'});
