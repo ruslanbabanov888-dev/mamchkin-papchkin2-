@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - fix/books-vip-awards
+      - feature/telegram-personal-cloud-i18n
   workflow_dispatch:
   pull_request:
     branches:
