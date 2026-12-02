@@ -1,4 +1,4 @@
-import { cp, mkdir, rm } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const root = process.cwd();
@@ -6,6 +6,7 @@ const webDir = resolve(root, 'www');
 
 const files = [
   'index.html',
+  'telegram-webapp.js',
   'notes-storage.js',
   'printer.js',
   'book-export.js',
@@ -38,4 +39,13 @@ for (const file of files) {
 
 await cp(resolve(root, 'assets/audio'), resolve(webDir, 'assets/audio'), { recursive: true });
 
-console.log(`Prepared ${files.length} web assets plus soundtrack directory in www/ for Capacitor.`);
+// Load Telegram's official SDK and the compatibility bridge before app scripts.
+const webIndexPath = resolve(webDir, 'index.html');
+let webIndex = await readFile(webIndexPath, 'utf8');
+if (!webIndex.includes('telegram-webapp.js')) {
+  const scripts = '<script src="https://telegram.org/js/telegram-web-app.js"></script>\n<script src="./telegram-webapp.js"></script>\n';
+  webIndex = webIndex.replace(/<head([^>]*)>/i, match => match + '\n' + scripts);
+  await writeFile(webIndexPath, webIndex, 'utf8');
+}
+
+console.log(`Prepared ${files.length} web assets plus soundtrack directory in www/ for Capacitor and Telegram Web Apps.`);
