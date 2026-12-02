@@ -1206,7 +1206,7 @@ mpMediaRefresh();
  const fmtVipDate=value=>new Date(Number(value)).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'});
  const addCalendarMonth=(value,months=1)=>{const d=new Date(value),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+months);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d.getTime()};
  const xmlSafe=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[ch]));
- function svgLines(value,maxChars,maxLines){const words=String(value||'').trim().split(/\\s+/).filter(Boolean),lines=[];let line='';for(const word of words){const next=line?line+' '+word:word;if(line&&next.length>maxChars){lines.push(line);line=word}else line=next}if(line)lines.push(line);return lines.slice(0,maxLines)}
+ function svgLines(value,maxChars,maxLines){const words=String(value||'').trim().split(/\s+/).filter(Boolean),lines=[];let line='';for(const word of words){const next=line?line+' '+word:word;if(line&&next.length>maxChars){lines.push(line);line=word}else line=next}if(line)lines.push(line);return lines.slice(0,maxLines)}
  function svgTextBlock(value,y,maxChars,maxLines,size,color){const lines=svgLines(value,maxChars,maxLines);return '<text x="450" y="'+y+'" text-anchor="middle" fill="'+color+'" font-size="'+size+'" font-family="Georgia,serif">'+lines.map((line,i)=>'<tspan x="450" dy="'+(i?size*1.35:0)+'">'+xmlSafe(line)+'</tspan>').join('')+'</text>'}
  function passSvg(v){
   const title=v.title||v.customTitle||SC_R[v.i]?.[0]||'VIP-привилегия',desc=v.description||v.customText||SC_R[v.i]?.[1]||'';
