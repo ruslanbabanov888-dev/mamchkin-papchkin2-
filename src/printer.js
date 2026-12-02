@@ -68,15 +68,43 @@ async function saveBlob(blob, fileName = 'Семейная книга.zip', mime
       await removeCacheFile(cached.path);
     }
   }
-  if (typeof window.showSaveFilePicker !== 'function') {
-    throw new Error('В этом браузере нет системного выбора места сохранения файла. Откройте приложение или используйте поддерживаемый браузер.');
+
+  // Telegram WebView on Android usually has no File System Access API.
+  // Prefer the native Android share sheet (where users can choose Downloads/Files),
+  // then fall back to a standard browser download.
+  if (typeof window.showSaveFilePicker === 'function') {
+    const extension = /\\.[a-z0-9]+$/i.exec(name)?.[0] || (mimeType === 'application/zip' ? '.zip' : mimeType === 'image/png' ? '.png' : '.html');
+    try {
+      const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: mimeType === 'application/zip' ? 'ZIP-архив' : mimeType === 'image/png' ? 'Изображение PNG' : 'Файл', accept: { [mimeType]: [extension] } }] });
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      return { saved: true, method: 'browser-file-picker', name };
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error;
+      // Continue to compatible fallbacks if the picker exists but is blocked by the WebView.
+    }
   }
-  const extension = /\.[a-z0-9]+$/i.exec(name)?.[0] || (mimeType === 'application/zip' ? '.zip' : mimeType === 'image/png' ? '.png' : '.html');
-  const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: mimeType === 'application/zip' ? 'ZIP-архив' : mimeType === 'image/png' ? 'Изображение PNG' : 'Файл', accept: { [mimeType]: [extension] } }] });
-  const writable = await handle.createWritable();
-  await writable.write(blob);
-  await writable.close();
-  return { saved: true, method: 'browser-file-picker', name };
+
+  const file = new File([blob], name, { type: mimeType });
+  if (navigator.share && navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ title: name, files: [file] });
+    return { saved: true, method: 'web-share', name };
+  }
+
+  const url = URL.createObjectURL(blob);
+  try {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    return { saved: true, method: 'browser-download', name };
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
 }
 async function shareBlob(blob, fileName = 'Семейная книга.zip', mimeType = 'application/zip') {
   if (!(blob instanceof Blob) || !blob.size) throw new TypeError('Ожидался непустой файл для отправки');
