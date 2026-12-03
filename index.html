@@ -34,7 +34,7 @@ input,select,textarea{width:100%;padding:11px;margin:5px 0;background:#fffaf0;bo
 details{margin-top:6px}summary{color:var(--gold);font-size:14px}.ev{padding:9px 0;border-bottom:1px solid #00000014}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#f3ead9ee;border-top:1px solid var(--gold);padding-bottom:env(safe-area-inset-bottom,0px)}nav button{flex:1;background:0;border:0;color:#7f879b;padding:9px 0;font-size:11px}nav b{display:block;font-size:21px;font-weight:400}nav .on{color:var(--gold)}
 .sh{position:fixed;inset:0;background:#000b;z-index:9;display:grid;place-items:center;padding:14px}.dl{width:100%;max-width:500px;max-height:86vh;overflow:auto;background:#faf5ea;border:1px solid var(--gold);border-radius:18px;padding:18px}.dl h2{margin-top:0}
-.ts{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#f8f2e6;border:1px solid var(--gold);border-radius:12px;padding:11px 14px;z-index:20;max-width:90vw}
+.ts{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#f8f2e6;border:1px solid var(--gold);border-radius:12px;padding:11px 14px;z-index:2000000;max-width:90vw}
 @media(prefers-reduced-motion:reduce){.card.fl{animation:none}}
 .em{width:44px;height:44px;display:block;margin:auto}header .em{width:38px;height:38px;margin:0}.pl .em{width:56px;height:56px}
 .card{position:relative;overflow-wrap:anywhere}.card::before,.card::after{content:'◆';position:absolute;top:12px;color:var(--gold);font-size:11px}.card::before{left:16px}.card::after{right:16px}
@@ -287,6 +287,47 @@ async function loadSharedBaseContent(){
 let tab='home',tw=0,tcat=0,ds=null,flt='all',tim,PB,PI;
 const M=h=>{$('#m').innerHTML=h?'<div class="sh" onclick="if(event.target==this)M()"><div class="dl">'+h+'</div></div>':''};
 const toast=t=>{const e=document.createElement('div');e.className='ts';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2600)};
+/* MP_DOWNLOAD_HELP_V1 — видимая подсказка по сохранению книги + диагностика.
+   Показывается поверх полноэкранных просмотрщиков книг (z-index:99999), поэтому
+   раньше любой toast() из этого места был не виден пользователю. */
+function mpDownloadHelp(opts){
+ const old=document.getElementById('mp-dl-help');if(old)old.remove();
+ const box=document.createElement('div');box.id='mp-dl-help';
+ box.style.cssText='position:fixed;inset:0;z-index:3000000;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px';
+ box.addEventListener('click',e=>{if(e.target===box)box.remove()});
+ const card=document.createElement('div');card.style.cssText='max-width:480px;width:100%;max-height:86vh;overflow:auto;background:#faf5ea;border:1px solid #b98b45;border-radius:16px;padding:18px;color:#222;font:15px/1.5 Arial,sans-serif';
+ const title=document.createElement('h3');title.style.cssText='margin:0 0 10px;color:#5a3f1b';title.textContent=opts.title||'Сохранение файла';
+ card.appendChild(title);
+ if(opts.message){const p=document.createElement('p');p.style.cssText='margin:0 0 12px';p.textContent=opts.message;card.appendChild(p)}
+ if(opts.url&&opts.name){
+  const a=document.createElement('a');a.href=opts.url;a.download=opts.name;a.target='_blank';a.rel='noopener';a.textContent='⬇️ Открыть / скачать «'+opts.name+'»';
+  a.style.cssText='display:block;text-align:center;margin:10px 0;padding:12px;border-radius:12px;background:#c49a5c;color:#101a32;font-weight:700;text-decoration:none';
+  card.appendChild(a);
+  const hint=document.createElement('p');hint.style.cssText='margin:0 0 12px;font-size:13px;color:#6b5a3a';hint.textContent='Если ничего не произошло — нажмите и удерживайте ссылку: должно появиться меню «Скачать ссылку» или «Открыть в браузере».';
+  card.appendChild(hint);
+ }
+ const diagWrap=document.createElement('details');diagWrap.style.cssText='margin-top:6px';
+ const sum=document.createElement('summary');sum.style.cssText='cursor:pointer;color:#7a5a24;font-size:13px';sum.textContent='Диагностика (для разработчика)';
+ diagWrap.appendChild(sum);
+ const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;word-break:break-word;font-size:11px;background:#fff;border:1px solid #e1d4bd;border-radius:8px;padding:8px;margin-top:8px;max-height:160px;overflow:auto';
+ pre.textContent=opts.diagnostics||'нет данных';
+ diagWrap.appendChild(pre);
+ card.appendChild(diagWrap);
+ const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;margin-top:14px;flex-wrap:wrap';
+ const copyBtn=document.createElement('button');copyBtn.type='button';copyBtn.textContent='Скопировать диагностику';copyBtn.style.cssText='flex:1;min-width:140px;border:1px solid #b98b45;border-radius:10px;padding:10px;background:#fff;color:#5a3f1b;font-weight:600';
+ copyBtn.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(opts.diagnostics||'');copyBtn.textContent='Скопировано ✓'}catch(e){copyBtn.textContent='Не удалось скопировать'}});
+ actions.appendChild(copyBtn);
+ const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.textContent='Закрыть';closeBtn.style.cssText='flex:1;min-width:100px;border:1px solid #b98b45;border-radius:10px;padding:10px;background:#c49a5c;color:#101a32;font-weight:700';
+ closeBtn.addEventListener('click',()=>box.remove());
+ actions.appendChild(closeBtn);
+ card.appendChild(actions);
+ box.appendChild(card);
+ document.body.appendChild(box);
+}
+addEventListener('mp-manual-download-ready',e=>{
+ const d=e.detail||{};
+ mpDownloadHelp({title:'Файл готов, но автоматическая передача не подтверждена',message:'Системное меню «Поделиться» недоступно, не ответило или было закрыто без выбора. Попробуйте ссылку ниже.',url:d.url,name:d.name,diagnostics:d.diagnostics});
+});
 const log=(t,w,r)=>{S.hist.unshift({t,w,r,d:Date.now()});S.hist.length=Math.min(S.hist.length,500)};
 const left=d=>DATA[d].filter(c=>!S.dk[d].includes(c.number));
 function draw(d,ex=[]){let p=left(d).filter(c=>!ex.includes(c.number));if(!p.length){DATA[d].forEach(c=>delete S.st[c.number]);S.dk[d]=[];p=DATA[d].filter(c=>!ex.includes(c.number));log('Новый цикл: '+NM[d],null,'Колода перемешана')}return p[Math.random()*p.length|0]}
@@ -818,7 +859,7 @@ addEventListener('pagehide',()=>{mstop();if(AU.audio){AU.audio.pause();AU.audio=
   if(!S.ob)M(`<h2>Добро пожаловать</h2><p>Успех приносит очко и награду, неудача — карту заботы. Билеты хранят награды и задания, откуп и способности помогают договориться. Комфорт малыша всегда важнее игры.</p><button class="b" onclick="S.ob=1;save();M()">Начать</button><button class="b s" onclick="S.ob=1;save();M()">Пропустить</button>`);
   else if(S.g?.on&&S.g.c)M(`<h2>🦁 Босс вернулся!</h2><p>Мы сохранили твою игру. Продолжаем с того места, где остановились?</p><button class="b" onclick="AU.go=1;M();tab='game';go()">Продолжить игру</button><button class="b s" onclick="M()">На главную</button>`);
 })();
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventListener('load',async()=>{const nativeApp=!!(window.Capacitor?.isNativePlatform?.()||/Capacitor/i.test(navigator.userAgent));if(nativeApp){try{const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.filter(r=>new URL(r.scope).origin===location.origin).map(r=>r.unregister()));if('caches'in window){const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('mamchkin-papchkin-')).map(k=>caches.delete(k)))}}catch(e){console.warn('Native service-worker cleanup skipped',e)}return}navigator.serviceWorker.register('sw.js').catch(e=>console.warn('PWA service-worker registration failed',e))});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventListener('load',async()=>{const nativeApp=!!(window.Capacitor?.isNativePlatform?.()||/Capacitor/i.test(navigator.userAgent));if(nativeApp){try{const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.filter(r=>new URL(r.scope).origin===location.origin).map(r=>r.unregister()));if('caches'in window){const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('mamchkin-papchkin-')).map(k=>caches.delete(k)))}}catch(e){console.warn('Native service-worker cleanup skipped',e)}return}navigator.serviceWorker.register('sw.js').catch(e=>console.warn('PWA service-worker registration failed',e));try{if(!sessionStorage.getItem('mp_sw_reloaded'))navigator.serviceWorker.addEventListener('controllerchange',()=>{sessionStorage.setItem('mp_sw_reloaded','1');location.reload()})}catch(e){}});
 loadSharedBaseContent();
 
 const NOTES_STORAGE_KEY='mp2_family_notes_v2';
@@ -1030,7 +1071,7 @@ function mpBookPresent(doc,title){
  const root=document.createElement('div');root.id='mp-book-viewer';root.style.cssText='position:fixed;inset:0;z-index:99999;background:#080e1d;display:flex;flex-direction:column';
  const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px;background:#101a32;border-bottom:1px solid #b98b45';
  const make=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='border:1px solid #d9b66e;border-radius:22px;padding:9px 14px;background:#d9b66e;color:#172039;font-weight:700';b.addEventListener('click',fn);bar.appendChild(b);return b};
- make('Сохранить HTML',async()=>{try{const result=await window.MPPrinter.saveHtml(doc,(title||'Семейная книга').replace(/[^а-яёa-z0-9_-]+/gi,'-')+'.html');if(result?.method==='web-share')toast('Открылось меню Android. Выберите «Сохранить в файлы» или «Загрузки».');else if(result?.method==='browser-open')toast('Книга открыта в браузере. В меню браузера выберите «Скачать» или «Сохранить».');else if(result?.saved)toast('HTML-книга передана для сохранения')}catch(e){console.error(e);toast('Не удалось сохранить HTML-книгу')}}); 
+ make('Сохранить HTML',async()=>{try{const result=await window.MPPrinter.saveHtml(doc,(title||'Семейная книга').replace(/[^а-яёa-z0-9_-]+/gi,'-')+'.html');if(result?.method==='web-share')toast('Открылось меню Android. Выберите «Сохранить в файлы» или «Загрузки».');else if(result?.saved)toast('HTML-книга передана для сохранения')}catch(e){console.error(e);toast('Не удалось сохранить HTML-книгу');mpDownloadHelp({title:'Не удалось сохранить книгу заметок',message:'При подготовке файла произошла ошибка.',diagnostics:(window.MPPrinter?.getDiagnosticsText?.()||'')+'\n\nОшибка: '+(e?.message||e)})}});
  make('Сохранить / распечатать PDF',async()=>{try{if(!window.MPPrinter?.printHtml)throw new Error('Системная печать недоступна');await window.MPPrinter.printHtml(doc,title||'Семейная книга')}catch(e){console.error(e);toast('Не удалось открыть системную печать. Попробуйте ещё раз.')}});
  make('Закрыть книгу',()=>root.remove());
  const frame=document.createElement('iframe');frame.title=title||'Семейная книга';frame.style.cssText='border:0;flex:1;width:100%;background:#f4f0e8';frame.srcdoc=doc;
@@ -1126,9 +1167,9 @@ mpMediaRefresh();
    try{
     const standalone=await window.MPBookExport.createStandaloneHtml(renderDoc());
     const result=await window.MPPrinter.saveBlob(standalone,safeName,'text/html');
-    if(!result?.saved&&result?.method!=='browser-open')throw new Error('Система не подтвердила передачу файла');
-    toast(result.method==='web-share'?'Открылось меню Android. Выберите «Сохранить в файлы» или «Загрузки».':'Файл открыт в браузере. В меню браузера выберите «Скачать» или «Сохранить».');
-   }catch(e){console.error(e);toast('Не удалось сохранить книгу HTML. Проверьте свободное место и повторите.')}
+    if(result?.method==='web-share')toast('Открылось меню Android. Выберите «Сохранить в файлы» или «Загрузки».');
+    else if(result?.saved)toast('Книга передана для сохранения');
+   }catch(e){console.error(e);toast('Не удалось сохранить книгу HTML.');mpDownloadHelp({title:'Не удалось сохранить семейную книгу',message:'При подготовке файла произошла ошибка.',diagnostics:(window.MPPrinter?.getDiagnosticsText?.()||'')+'\n\nОшибка: '+(e?.message||e)})}
   }));
   overlay.append(bar,frame);document.body.appendChild(overlay);frame.srcdoc=renderDoc();
  }

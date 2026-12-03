@@ -1,7 +1,7 @@
 // Мамчкин и Папчкин — Service Worker
 // Сетевой приоритет для страниц, кеш для статических ресурсов и офлайн-резерв.
 
-const CACHE = 'mamchkin-papchkin-v9';
+const CACHE = 'mamchkin-papchkin-v10';
 const LEGACY_CACHES = ['mamchkin-v3', 'mamchkin-v5'];
 
 const CORE_FILES = [
@@ -120,6 +120,30 @@ self.addEventListener('fetch', event => {
   // Кешируем только статические ресурсы приложения.
   // API-запросы и прочие динамические GET-запросы не сохраняем.
   if (!STATIC_DESTINATIONS.has(request.destination)) return;
+
+  // Скрипты (в частности printer.js, отвечающий за сохранение/шеринг книг)
+  // всегда сначала пробуем взять из сети: раньше они отдавались "кеш-первым",
+  // из-за чего исправление в printer.js могло не доехать до уже установленных
+  // на телефоне версий приложения, пока не сменится номер CACHE. Теперь при
+  // наличии сети всегда используется самая свежая версия скрипта, а кеш —
+  // только офлайн-резерв.
+  if (request.destination === 'script') {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === 'basic') {
+          const cache = await caches.open(CACHE);
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch (error) {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        throw error;
+      }
+    })());
+    return;
+  }
 
   event.respondWith((async () => {
     const cached = await caches.match(request);

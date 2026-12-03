@@ -5,6 +5,29 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 
 const DocumentSaver = registerPlugin('DocumentSaver');
 
+// MP_PRINTER_DIAG_V1 — лёгкий журнал диагностики последнего вызова
+// saveBlob/saveHtml. Нужен, чтобы увидеть на самом телефоне (без подключения
+// по USB/remote debugging), что именно происходит на каждом шаге: какая
+// платформа определена, доступен ли navigator.share, что он вернул/бросил,
+// сработал ли резервный вариант. При ошибке или неподтверждённом сохранении
+// index.html показывает эту диагностику пользователю в понятном окне.
+const DIAG = [];
+function logDiag(step, detail) {
+  const entry = { t: Math.round(performance.now()), step, detail: detail === undefined ? '' : String(detail) };
+  DIAG.push(entry);
+  if (DIAG.length > 80) DIAG.shift();
+}
+function diagText() {
+  if (!DIAG.length) return 'Диагностика пуста — действие ещё не выполнялось.';
+  const t0 = DIAG[0].t;
+  return DIAG.map(e => '+' + (e.t - t0) + 'мс  ' + e.step + (e.detail ? ': ' + e.detail : '')).join('\n');
+}
+function withTimeout(promise, ms, label) {
+  let timer;
+  const timeout = new Promise(resolve => { timer = setTimeout(() => resolve({ __mpTimedOut: true, label }), ms); });
+  return Promise.race([promise, timeout]).then(result => { clearTimeout(timer); return result; });
+}
+
 function safeName(value, fallback = 'Семейная книга.zip') {
   return String(value || fallback).replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 100) || fallback;
 }
@@ -54,16 +77,28 @@ function completeHtmlDocument(input, name = 'Семейная книга') {
   return '<!doctype html>\n' + parsed.documentElement.outerHTML;
 }
 async function saveBlob(blob, fileName = 'Семейная книга.zip', mimeType = 'application/zip') {
-  if (!(blob instanceof Blob) || !blob.size) throw new TypeError('Ожидался непустой файл для сохранения');
+  DIAG.length = 0;
+  logDiag('saveBlob:start', `name=${fileName} mime=${mimeType} size=${blob && blob.size}`);
+  if (!(blob instanceof Blob) || !blob.size) {
+    logDiag('saveBlob:error', 'пустой или некорректный blob');
+    throw new TypeError('Ожидался непустой файл для сохранения');
+  }
   const name = safeName(fileName);
-  if (Capacitor.isNativePlatform()) {
+  const nativePlatform = Capacitor.isNativePlatform();
+  logDiag('platform', nativePlatform ? 'native (Capacitor APK)' : 'web (браузер / WebView, не Capacitor native)');
+  if (nativePlatform) {
     const cached = await writeBlobToCache(blob, name);
+    logDiag('cache-write', cached.uri);
     try {
       const result = await DocumentSaver.saveFile({ fileName: name, mimeType, sourceUri: cached.uri, expectedBytes: blob.size });
+      logDiag('android-create-document', JSON.stringify(result || null));
       if (!result?.saved || !result.uri || result.bytesWritten !== blob.size) {
         throw new Error('Android не подтвердил полную запись файла');
       }
       return { saved: true, method: 'android-create-document', uri: result.uri, bytesWritten: result.bytesWritten };
+    } catch (error) {
+      logDiag('android-create-document:error', error?.message || error);
+      throw error;
     } finally {
       await removeCacheFile(cached.path);
     }
@@ -72,36 +107,98 @@ async function saveBlob(blob, fileName = 'Семейная книга.zip', mime
   // Web / Telegram Mini App: keep the file on-device and hand it to Android's
   // native share sheet. No upload or server-side copy is involved.
   const file = new File([blob], name, { type: mimeType });
+  logDiag('file-ready', `${file.name}, ${(file.size / 1024).toFixed(0)} КБ`);
+
   if (typeof navigator.share === 'function') {
     try {
+      let canShareInfo;
+      try { canShareInfo = navigator.canShare ? String(navigator.canShare({ files: [file] })) : 'navigator.canShare отсутствует'; }
+      catch (e) { canShareInfo = 'ошибка canShare(): ' + (e?.message || e); }
+      logDiag('web-share:canShare', canShareInfo);
+
       // Some Android WebViews expose share() but report canShare(files) incorrectly.
-      // Let the native share implementation make the final capability decision.
-      await navigator.share({ title: name, files: [file] });
-      return { saved: true, method: 'web-share', name };
+      // Let the native share implementation make the final capability decision —
+      // but guard it with a timeout: inside some in-app WebViews (including some
+      // versions of Telegram's Mini App browser) the promise can hang forever
+      // instead of resolving or rejecting, which used to freeze this whole flow
+      // with zero visible feedback.
+      const shareStarted = performance.now();
+      const outcome = await withTimeout(
+        navigator.share({ title: name, files: [file] }).then(() => ({ ok: true })).catch(error => ({ ok: false, error })),
+        12000,
+        'navigator.share'
+      );
+      logDiag('web-share:settled-after', Math.round(performance.now() - shareStarted) + 'мс');
+
+      if (outcome && outcome.__mpTimedOut) {
+        logDiag('web-share:timeout', 'navigator.share не ответил за 12 секунд — похоже, заблокирован этим WebView');
+      } else if (outcome.ok) {
+        logDiag('web-share:success', 'системное меню подтвердило передачу файла');
+        return { saved: true, method: 'web-share', name };
+      } else {
+        const error = outcome.error;
+        logDiag('web-share:rejected', `${error?.name || 'Error'}: ${error?.message || error}`);
+        // A user cancellation is final: never unexpectedly open/download the file.
+        if (error?.name === 'AbortError') throw error;
+      }
     } catch (error) {
-      // A user cancellation is final: never unexpectedly open/download the file.
       if (error?.name === 'AbortError') throw error;
+      logDiag('web-share:exception', error?.message || error);
       console.warn('Native file sharing is unavailable; trying browser fallback', error);
     }
+  } else {
+    logDiag('web-share', 'navigator.share недоступен в этом окружении');
   }
 
-  // Last resort for browsers without file sharing. Open the generated HTML/blob
-  // directly so the user can use the browser's own Save/Download command.
+  // Browsers that implement the File System Access API (desktop Chrome/Edge;
+  // not available in Android WebViews, including Telegram's) can show a real
+  // native "Save As" dialog, which is more reliable than a synthetic link click.
+  if (typeof window.showSaveFilePicker === 'function') {
+    try {
+      const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: name, accept: { [mimeType]: ['.' + (name.split('.').pop() || 'html')] } }] });
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      logDiag('showSaveFilePicker:success', 'файл сохранён через системный диалог «Сохранить как»');
+      return { saved: true, method: 'show-save-file-picker', name };
+    } catch (error) {
+      if (error?.name === 'AbortError') { logDiag('showSaveFilePicker:cancelled', ''); throw error; }
+      logDiag('showSaveFilePicker:unavailable', error?.message || error);
+    }
+  } else {
+    logDiag('showSaveFilePicker', 'недоступен в этом окружении (ожидаемо для Android WebView)');
+  }
+
+  // Last resort for browsers/WebViews without working file sharing. Open the
+  // generated HTML/blob directly so the user can use the browser's own
+  // Save/Download command. We additionally hand the URL back to the caller
+  // (and broadcast it) so the page can offer a real, visible, user-tappable
+  // link — some WebViews silently ignore a synthetic/hidden click.
   const url = URL.createObjectURL(blob);
+  logDiag('fallback-link:created', `${(blob.size / 1024).toFixed(0)} КБ`);
   const link = document.createElement('a');
   link.href = url;
   link.target = '_blank';
   link.rel = 'noopener';
   link.download = name;
-  link.style.display = 'none';
+  link.style.position = 'fixed';
+  link.style.left = '-9999px';
   document.body.appendChild(link);
   try {
     link.click();
-    return { saved: false, method: 'browser-open', name };
+    logDiag('fallback-link:auto-click', 'выполнен без исключения (это не доказывает, что файл реально сохранён)');
+  } catch (error) {
+    logDiag('fallback-link:auto-click-error', error?.message || error);
   } finally {
     link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
   }
+
+  const diagnostics = diagText();
+  try {
+    window.dispatchEvent(new CustomEvent('mp-manual-download-ready', { detail: { url, name, mimeType, diagnostics } }));
+  } catch (_) {}
+  setTimeout(() => URL.revokeObjectURL(url), 15 * 60 * 1000);
+  return { saved: false, method: 'browser-open', name, url, diagnostics };
 }
 async function shareBlob(blob, fileName = 'Семейная книга.zip', mimeType = 'application/zip') {
   if (!(blob instanceof Blob) || !blob.size) throw new TypeError('Ожидался непустой файл для отправки');
@@ -123,8 +220,10 @@ async function shareBlob(blob, fileName = 'Семейная книга.zip', mim
   throw new Error('На этом устройстве системная отправка файлов не поддерживается.');
 }
 window.MPPrinter = {
+  version: 'MP_PRINTER_V4_DIAG',
   saveBlob,
   shareBlob,
+  getDiagnosticsText: diagText,
   async printHtml(html, name = 'Семейная книга') {
     const readyHtml = completeHtmlDocument(html, name);
     if (!readyHtml.includes('<body')) throw new Error('Не удалось подготовить содержимое книги к печати');
