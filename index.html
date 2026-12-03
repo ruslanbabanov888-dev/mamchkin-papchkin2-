@@ -239,6 +239,75 @@ nav .on{color:#79551f;font-weight:800}
 #v .vip-pass-custom .vip-pass-state strong{background:#1e493b!important;color:#b9f0d2!important}
 #v .vip-pass-custom p,#v .vip-pass-custom small{color:#e2d4b8}
 @media(max-width:700px){.page{width:calc(100% - 20px)!important;max-width:calc(100% - 20px)!important;min-width:0!important;margin:14px 10px!important;padding:34px 18px 56px!important} .page figure{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;margin:16px auto;padding:8px;background:#f1e7d5;border:1px solid #c49a5c;border-radius:10px}.page figure img,.page figure video{display:block;width:auto!important;height:auto!important;max-width:100%!important;max-height:min(42vh,320px)!important;object-fit:contain;margin:0 auto}.page figure figcaption{max-width:100%;overflow-wrap:anywhere;font-size:12px}.page .handwriting{overflow-wrap:anywhere;word-break:normal}}
+
+/* Mobile overflow guard for VIP passes and custom VIP coupons. */
+#v{width:100%;max-width:100%;min-width:0}
+#v .vip-pass,
+#v .vip-pass-custom{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin-inline:0!important;
+  padding:clamp(12px,4vw,20px)!important;
+  overflow:hidden!important;
+}
+#v .vip-pass *,
+#v .vip-pass-custom *{
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+}
+#v .vip-pass-top,
+#v .vip-pass-foot,
+#v .vip-pass-state{
+  display:flex;
+  flex-wrap:wrap!important;
+  justify-content:space-between;
+  align-items:center;
+  gap:6px 10px;
+}
+#v .vip-pass-brand,
+#v .vip-pass-tag,
+#v .vip-pass-range,
+#v .vip-pass-desc,
+#v .vip-pass-foot span,
+#v .vip-pass-state span,
+#v .vip-pass-state strong{
+  min-width:0!important;
+  max-width:100%!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal;
+}
+#v .vip-pass-brand{flex:1 1 145px;letter-spacing:clamp(.4px,.35vw,1.6px)}
+#v .vip-pass-tag{flex:0 1 auto}
+#v .vip-pass-range{font-size:clamp(14px,4vw,17px)!important;line-height:1.35}
+#v .vip-pass-actions{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  width:100%;
+  min-width:0;
+  gap:8px;
+}
+#v .vip-pass-actions .b{
+  flex:1 1 140px!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin:0!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere;
+  line-height:1.3;
+}
+@media(max-width:380px){
+  #v .vip-pass,
+  #v .vip-pass-custom{padding:12px!important}
+  #v .vip-pass h3,
+  #v .vip-pass-custom h3{font-size:clamp(20px,7vw,24px)!important}
+  #v .vip-pass-state{align-items:flex-start}
+  #v .vip-pass-actions .b{flex-basis:100%!important}
+}
 </style><script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
 (function () {
