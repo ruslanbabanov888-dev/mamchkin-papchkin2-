@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Мамчкин и Папчкин</string>
+    <string name="title_activity_main">Мамчкин и Папчкин</string>
+    <string name="package_name">ru.mamchkinpapchkin.app</string>
+    <string name="custom_url_scheme">ru.mamchkinpapchkin.app</string>
+</resources>
