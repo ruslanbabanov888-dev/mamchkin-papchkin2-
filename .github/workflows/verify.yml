@@ -42,8 +42,13 @@ jobs:
         run: npm run prepare:web
       - name: Build native notes adapter
         run: npm run build:notes-storage
-      - name: Generate Android project
-        run: npx cap add android
+      - name: Generate Android project when missing
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          else
+            echo "Android project already exists; reusing committed project."
+          fi
       - name: Isolate debug APK package from installed release
         run: node scripts/configure-debug-app-id.mjs
       - name: Configure Android permissions and native plugins
