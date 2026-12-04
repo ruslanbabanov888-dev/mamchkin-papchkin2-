@@ -70,6 +70,9 @@ assert.ok(html.includes('async function notesPersist()'), 'Async native notes pe
 assert.ok(html.includes('window.MPNotesStorage?.isNative'), 'Native Preferences adapter is not selected');
 assert.ok(html.includes('notesInitialization=notesLoad()'), 'Notes startup must initialize storage');
 assert.ok(html.includes('notes-storage.js'), 'Notes storage bridge is not loaded');
+assert.ok(html.includes('src="i18n.js"'), 'Localization runtime must load before the application script');
+assert.ok(prepare.includes("'i18n.js'"), 'Android WebView preparation must package the localization runtime');
+assert.ok(serviceWorker.includes("'i18n.js'"), 'Service worker must cache the localization runtime for offline use');
 assert.ok(prepare.includes("'notes-storage.js'"), 'prepare-web does not copy the browser fallback bridge');
 assert.ok(html.includes('schemaVersion:1') && html.includes('updatedAt:new Date().toISOString()'), 'Versioned notes envelope is missing');
 const nativeAdapter = await read('../src/notes-storage.js');
