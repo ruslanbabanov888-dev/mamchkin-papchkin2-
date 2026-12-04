@@ -58,7 +58,7 @@
     const clone=card.slice();
     clone[0]=row[0]; clone[1]=row[1];
     if(type==='c') clone[2]=row[2];
-    else if(type==='r') clone[2]=row[2];
+    else if(type==='k'||type==='r') clone[2]=row[2];
     return clone;
   }
   const categories = { 'Лёгкая':'Easy', 'Средняя':'Medium', 'Сложная':'Hard', 'Подготовка':'Preparation', 'Забота':'Care', 'Быт':'Household', 'Игровое':'Game', 'Способность':'Ability', 'Билет':'Pass', 'Особая награда':'Special Reward' };
