@@ -43,6 +43,7 @@
     ["Golden Veto","Cancel one game rule, argument or obligation that arose during the current round.","One-time use. Does not override real agreements, health, safety or caregiving duties."],
     ["Super-Expectation","Luck is on your side! Draw two Reward cards, choose one and return the other to the deck.","Choose one of the two rewards. The other card stays in the deck."]
   ];
+  window.MPI18n?.addMessages('en',{'waiting.nav.game':'Game','waiting.nav.tickets':'Passes','waiting.nav.history':'History','waiting.nav.tasks':'Care tasks','waiting.nav.rewards':'Rewards','waiting.nav.abilities':'Abilities','waiting.start':'Start game','waiting.choosePlayer':'Who will take the challenge?','waiting.newGame':'New game','waiting.takeCard':'DRAW A CARD','waiting.challenge':'CHALLENGE','waiting.reward':'REWARD','waiting.care':'CARE','waiting.timerStart':'START TIMER','waiting.timerNote':'You can choose the result after the timer starts.','waiting.successRule':'Success: {rule}'});
   const categories = { 'Лёгкая':'Easy', 'Средняя':'Medium', 'Сложная':'Hard', 'Подготовка':'Preparation', 'Забота':'Care', 'Быт':'Household', 'Игровое':'Game', 'Способность':'Ability', 'Билет':'Pass', 'Особая награда':'Special Reward' };
   function localizeWaiting(card){
     if(!card || window.MPI18n?.getLanguage()!=='en') return card;
