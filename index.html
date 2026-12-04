@@ -397,7 +397,7 @@ function mpDownloadHelp(opts){
 }
 addEventListener('mp-manual-download-ready',e=>{
  const d=e.detail||{};
- mpDownloadHelp({title:'Файл готов, но автоматическая передача не подтверждена',message:'Системное меню «Поделиться» недоступно, не ответило или было закрыто без выбора. Попробуйте ссылку ниже.',url:d.url,name:d.name,diagnostics:d.diagnostics,telegramMiniApp:!!d.telegramMiniApp});
+ mpDownloadHelp({title:'Файл готов, но автоматическая передача не подтверждена',message:d.telegramMiniApp?'Telegram не передаёт локальные файлы через системное меню. Нажмите ссылку скачивания ниже — файл не отправляется на сервер.':'Системное меню «Поделиться» недоступно или не подтвердило передачу. Попробуйте ссылку ниже.',url:d.url,name:d.name,diagnostics:d.diagnostics,telegramMiniApp:!!d.telegramMiniApp});
 });
 const log=(t,w,r)=>{S.hist.unshift({t,w,r,d:Date.now()});S.hist.length=Math.min(S.hist.length,500)};
 const left=d=>DATA[d].filter(c=>!S.dk[d].includes(c.number));
