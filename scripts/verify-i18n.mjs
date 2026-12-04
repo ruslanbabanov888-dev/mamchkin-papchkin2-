@@ -4,15 +4,16 @@ import { runInNewContext } from 'node:vm';
 
 const source = await readFile(new URL('../i18n.js', import.meta.url), 'utf8');
 
+class TestCustomEvent {
+  constructor(type, options = {}) {
+    this.type = type;
+    this.detail = options.detail;
+  }
+}
+
 function boot(seed = {}) {
   const values = new Map(Object.entries(seed));
   const events = [];
-  class TestCustomEvent {
-    constructor(type, options = {}) {
-      this.type = type;
-      this.detail = options.detail;
-    }
-  }
   const window = {
     CustomEvent: TestCustomEvent,
     dispatchEvent(event) { events.push(event); },
@@ -27,7 +28,7 @@ function boot(seed = {}) {
 
 const fresh = boot();
 assert.equal(fresh.api.getLanguage(), 'ru', 'Russian must be the first-run default');
-assert.deepEqual(fresh.api.getSupportedLanguages(), ['ru', 'en']);
+assert.equal(Array.from(fresh.api.getSupportedLanguages()).join(','), 'ru,en');
 assert.equal(fresh.api.t('language.title'), 'Язык приложения');
 assert.equal(fresh.api.t('missing.key'), 'missing.key', 'Unknown keys must remain visible for diagnostics');
 
