@@ -81,3 +81,7 @@ for (const key of ['home.kicker', 'home.continue', 'home.notesTitle', 'home.choo
   assert.ok(source.includes(`'${key}'`), `The localization runtime must define ${key}`);
 }
 console.log('Localized app shell verification passed: home screen, mode cards and primary navigation use translation keys.');
+
+for (const key of ['game.choosePlayer', 'game.success', 'game.fail', 'game.timer.start', 'game.hint.goal', 'game.deck.challenge', 'game.deck.reward', 'game.deck.care']) assert.ok(source.includes(`'${key}'`), `Missing translation: ${key}`);
+for (const key of ['game.choosePlayer', 'game.success', 'game.timer.start', 'game.hint.goal']) assert.ok(appSource.includes(`MPI18n.t('${key}')`), `Missing app translation usage: ${key}`);
+console.log('Base game interface localization checks passed.');
