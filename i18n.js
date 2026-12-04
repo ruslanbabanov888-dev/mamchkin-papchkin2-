@@ -87,7 +87,15 @@
       'game.hint.apply': "КАК ПРИМЕНИТЬ",
       'game.close': "Закрыть",
       'game.timer.expiredToast': "Время вышло. Выберите результат вручную.",
-      'game.timer.startFirst': "Сначала запустите таймер"
+      'game.timer.startFirst': "Сначала запустите таймер",
+      'game.timer.startNote': "Результат можно выбрать после запуска таймера.",
+      'game.mic.on': "Микрофон включён, аудио не записывается.",
+      'game.mic.off': "Микрофон не включён — результат выбирается вручную.",
+      'game.mic.heard': "голос слышен",
+      'game.mic.silence': "тишина",
+      'game.mic.duration': "голос: {seconds} с",
+      'game.mic.unavailable': "Микрофон недоступен — выберите результат вручную.",
+      'game.mic.unavailableToast': "Микрофон недоступен — результат выбирается вручную."
     },
     en: {
       'app.name': 'Mamchkin & Papchkin',
@@ -170,7 +178,13 @@
       'game.hint.apply': "HOW TO USE",
       'game.close': "Close",
       'game.timer.expiredToast': "Time is up. Choose the result manually.",
-      'game.timer.startFirst': "Start the timer first"
+      'game.timer.startFirst': "Start the timer first",
+      'game.timer.startNote': "You can choose the result once the timer has started.",
+      'game.mic.heard': "Voice detected",
+      'game.mic.silence': "Silence",
+      'game.mic.duration': "Voice: {seconds}s",
+      'game.mic.unavailable': "Microphone unavailable — choose the result manually.",
+      'game.mic.unavailableToast': "Microphone unavailable — choose the result manually."
     }
   };
 
