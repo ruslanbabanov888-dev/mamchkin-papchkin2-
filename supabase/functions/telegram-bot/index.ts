@@ -120,6 +120,34 @@ function safeFileName(value: string): string {
   return name || "Family-Archive.html";
 }
 
+async function readMultipartWithLimit(req: Request): Promise<FormData> {
+  const contentType = req.headers.get("content-type") ?? "";
+  if (!req.body || !contentType.toLowerCase().startsWith("multipart/form-data")) {
+    throw new Error("invalid_multipart");
+  }
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  const maxBodyBytes = MAX_ARCHIVE_BYTES + 128 * 1024;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBodyBytes) {
+      await reader.cancel();
+      throw new Error("file_too_large");
+    }
+    chunks.push(value);
+  }
+  const body = new Blob(chunks, { type: contentType });
+  const bufferedRequest = new Request(req.url, {
+    method: "POST",
+    headers: { "content-type": contentType },
+    body
+  });
+  return await bufferedRequest.formData();
+}
+
 async function saveFamilyBook(req: Request): Promise<Response> {
   const origin = req.headers.get("origin");
   const headers = corsHeaders(origin);
@@ -131,7 +159,10 @@ async function saveFamilyBook(req: Request): Promise<Response> {
   }
 
   let form: FormData;
-  try { form = await req.formData(); } catch {
+  try { form = await readMultipartWithLimit(req); } catch (error) {
+    if (error instanceof Error && error.message === "file_too_large") {
+      return json({ error: "file_too_large", max_bytes: MAX_ARCHIVE_BYTES }, 413, headers);
+    }
     return json({ error: "invalid_multipart" }, 400, headers);
   }
 
