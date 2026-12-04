@@ -107,3 +107,8 @@ assert.ok(appSource.includes('MPI18n.cardHint'));
 assert.ok(appSource.includes("MPI18n.t('game.mic.on')"));
 console.log('Base deck content localization checks passed: 70 card titles/descriptions, 30 challenge hints, metadata safety and microphone/timer copy.');
 
+
+for (const key of ['app.name', 'game.home']) assert.ok(source.includes("'" + key + "'"), 'Missing translation: ' + key);
+assert.ok(appSource.includes("MPI18n.t('game.home')"), 'The in-game return-to-home action must be localized');
+assert.ok(appSource.includes("MPI18n.t('app.name')"), 'The app brand must follow the selected language');
+assert.ok(appSource.includes('deckDisplayName(d)'), 'Deck titles must use the localized brand');
