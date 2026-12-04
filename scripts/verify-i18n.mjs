@@ -85,3 +85,25 @@ console.log('Localized app shell verification passed: home screen, mode cards an
 for (const key of ['game.choosePlayer', 'game.success', 'game.fail', 'game.timer.start', 'game.hint.goal', 'game.deck.challenge', 'game.deck.reward', 'game.deck.care']) assert.ok(source.includes(`'${key}'`), `Missing translation: ${key}`);
 for (const key of ['game.choosePlayer', 'game.success', 'game.timer.start', 'game.hint.goal']) assert.ok(appSource.includes(`MPI18n.t('${key}')`), `Missing app translation usage: ${key}`);
 console.log('Base game interface localization checks passed.');
+for (let number = 1; number <= 70; number += 1) {
+  assert.ok(source.includes(`"card.${number}.title"`), `Missing English title for base card ${number}`);
+  assert.ok(source.includes(`"card.${number}.description"`), `Missing English description for base card ${number}`);
+}
+for (let number = 1; number <= 30; number += 1) {
+  assert.ok(source.includes(`"hint.card.${number}"`), `Missing English challenge hint ${number}`);
+}
+const localizedCareCard = fresh.api.localizeCard({
+  number: 31, title: 'Запасной комплект', description: 'Подготовь чистую одежду', tag: 'Ночной уход'
+});
+assert.equal(localizedCareCard.title, 'Backup Outfit');
+assert.equal(localizedCareCard.description, "Prepare clean clothes; if they're already ready, check the spare set in the bag.");
+assert.equal(localizedCareCard.tag, 'Ночной уход', 'Canonical tags must remain unchanged for game rules');
+assert.ok(fresh.api.cardHint(1).includes('comfortable distance'));
+assert.ok(fresh.api.cardHint(30).includes('supervising'));
+assert.equal(fresh.api.t('game.mic.on'), 'Microphone on; audio is not recorded.');
+assert.equal(fresh.api.t('game.timer.startNote'), 'You can choose the result once the timer has started.');
+assert.ok(appSource.includes('MPI18n.localizeCard'));
+assert.ok(appSource.includes('MPI18n.cardHint'));
+assert.ok(appSource.includes("MPI18n.t('game.mic.on')"));
+console.log('Base deck content localization checks passed: 70 card titles/descriptions, 30 challenge hints, metadata safety and microphone/timer copy.');
+
