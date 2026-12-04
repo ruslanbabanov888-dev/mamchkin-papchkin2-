@@ -507,7 +507,7 @@ ab(id){const a=S.ab.find(x=>x.id==id),el=S.tk.filter(t=>t.w==a.w&&t.s=='a'&&dkey
 cf(a,t){M(`<h2>Отменить билет?</h2><p>«${E(card(T(t).c).title)}»</p><button class="b" onclick="A.cn(${a},${t})">Подтвердить отмену</button><button class="b s" onclick="M()">Назад</button>`)},
 cn(a,t){const ab=S.ab.find(x=>x.id==a),k=T(t);if(!ab.ok||k.s!='a')return;ab.ok=0;k.s='x';tl(k,'отменён: '+card(ab.c).title);S.sd[ab.w].im++;log(card(ab.c).title,ab.w,'Отменён билет «'+card(k.c).title+'»');chk();save();M();go()},
 set(){M(`<h2>Настройки</h2><p class="mu">Сохранение: только на этом устройстве</p><h2>${MPI18n.t('language.title')}</h2><select aria-label="${MPI18n.t('language.title')}" onchange="A.lg(this.value)"><option value="ru" ${MPI18n.getLanguage()==="ru"?"selected":""}>${MPI18n.t('language.ru')}</option><option value="en" ${MPI18n.getLanguage()==="en"?"selected":""}>${MPI18n.t('language.en')}</option></select><p class="mu">${MPI18n.t('language.note')}</p>${[0,1].map(i=>`<input id="n${i}" value="${E(S.n[i])}">`).join('')}<p class="mu">Срок билета по умолчанию, дней (1–14)</p><input id="dd" type="number" min="1" max="14" value="${S.days}"><button class="b" onclick="A.sn()">Сохранить</button>${S.comps.length?'<p class="mu">Свои компенсации</p>':''}${S.comps.map((x,i)=>`<div class="r2"><span>${E(x)}</span><button class="b s sm" onclick="A.ce(${i})">✎</button><button class="b s sm" onclick="S.comps.splice(${i},1);save();A.set()">✕</button></div>`).join('')}<h2>Звук и музыка</h2><label class="mu"><input type="checkbox" style="width:auto" ${AU.mus?'checked':''} onchange="A.sd('mus',this.checked?1:0)"> Фоновая музыка</label><br><label class="mu"><input type="checkbox" style="width:auto" ${AU.fx?'checked':''} onchange="A.sd('fx',this.checked?1:0)"> Звуковые эффекты</label><p class="mu">Громкость музыки</p><input type="range" min="0" max="1" step=".05" value="${AU.mv}" oninput="A.sd('mv',+this.value)"><p class="mu">Громкость эффектов</p><input type="range" min="0" max="1" step=".05" value="${AU.fv}" oninput="A.sd('fv',+this.value)"><div class="r2"><button class="b s" onclick="A.ex()">Сохранить копию</button><button class="b s" onclick="A.im()">Восстановить</button></div><button class="b s" onclick="if(confirm('Очки обнулятся, история, билеты и достижения сохранятся.')){A.ng();M();tab='home';go()}">Новая партия</button><button class="b c" onclick="A.rst()">Полностью сбросить игру</button>`)},
-lg(value){if(MPI18n.setLanguage(value)){document.documentElement.lang=MPI18n.getLanguage();A.set()}},
+lg(value){if(MPI18n.setLanguage(value)){document.documentElement.lang=MPI18n.getLanguage();go();A.set()}},
 sn(){S.n=[$('#n0').value.trim()||'Мамчкин',$('#n1').value.trim()||'Папчкин'];S.days=Math.min(14,Math.max(1,+$('#dd').value||7));save();M();go()},
 ce(i){const v=prompt('Изменить',S.comps[i]);if(v&&v.trim()){S.comps[i]=v.trim();save();A.set()}},
 ex(){M(`<h2>Копия</h2><p class="mu">Скопируйте текст и сохраните в заметках или мессенджере.</p><textarea id="bx" readonly>${E(JSON.stringify(S))}</textarea><button class="b" onclick="$('#bx').select();document.execCommand('copy');toast('Скопировано')">Копировать</button>`)},
@@ -536,48 +536,48 @@ async function mic(){const k=++MK;AU.mdk=1;vol();try{const st=await navigator.me
 function mstop(){MK++;if(AU.mdk){AU.mdk=0;vol()}clearInterval(MR);MS&&MS.getTracks().forEach(t=>t.stop());try{AC&&AC.close()}catch(e){}MS=AC=null}
 function tick(){clearInterval(tim);const g=S.g;if(!g||g.done||tab!='game'||!g.c||g.tm!=1)return;const c=card(g.c),u=()=>{const n=Math.max(0,Math.ceil((g.end-Date.now())/1000)),e=$('#tm');if(e){e.textContent=fmt(n);$('#tb').style.width=100*n/c.timerSeconds+'%'}if(n>0&&n<=5&&g.ln!==n){g.ln=n;sfx('tick')}if(!n){clearInterval(tim);g.tm=2;mstop();sfx('tend');save();navigator.vibrate&&navigator.vibrate(200);toast('Время вышло. Выберите результат вручную.');go()}};u();tim=setInterval(u,250)}
 function hv(){
-const baseStatus=S.g?.on?'В игре':'Не начата';
-const waitStatus=W.g?.on?'В игре':'Не начата';
+const baseStatus=S.g?.on?MPI18n.t('status.inGame'):MPI18n.t('status.notStarted');
+const waitStatus=W.g?.on?MPI18n.t('status.inGame'):MPI18n.t('status.notStarted');
 const activeBase=S.tk.filter(t=>t.s=='a'&&dkey(t.c)=='k').length;
 const activeWait=W.tk.filter(t=>t.s=='a'&&wk(t.c)=='k').length;
 const doneMem=Array.from({length:40},(_,i)=>MM.st[i+1]|0).filter(x=>x==2).length;
 const doingMem=Array.from({length:40},(_,i)=>MM.st[i+1]|0).filter(x=>x==1).length;
 const expired=S.tk.filter(t=>t.s=='a'&&Date.now()>t.got+t.days*DAY).length;
-const baseButton=S.g?.on?'Продолжить игру':'Начать приключение';
+const baseButton=S.g?.on?MPI18n.t('home.continue'):MPI18n.t('home.start');
 const mode=(img,title,sub,status,button,action,kind='')=>`<article class="mode-card"><img src="${img}" alt=""><h3>${title}</h3><p>${sub}</p><span class="mode-status ${kind}">${status}</span><button ${action?'onclick="'+action+'"':''} ${kind==='ready'?'disabled':''}>${button}</button></article>`;
 return `<section class="home-shell">
-<div class="home-brand"><div class="brand-kicker">Семейная игра · приключения начинаются дома</div><div class="brand-rule">✦ ИСТОРИЯ ВАШЕЙ СЕМЬИ ✦</div></div>
+<div class="home-brand"><div class="brand-kicker">${MPI18n.t('home.kicker')}</div><div class="brand-rule">✦ ${MPI18n.t('home.brand')} ✦</div></div>
 <section class="tabletop">
-<div class="tabletop-head">Продолжить игру</div>
+<div class="tabletop-head">${MPI18n.t('home.continue')}</div>
 <div class="tabletop-main">
-<img class="tabletop-cover" src="emblem.png" alt="Рубашка основной колоды">
+<img class="tabletop-cover" src="emblem.png" alt="${MPI18n.t('home.baseDeckAlt')}">
 <div class="tabletop-data">
 <span class="tabletop-status">● ${baseStatus}</span>
 <div class="tabletop-score">
-<div><span>Мамчкин</span><b>${S.pts[0]}</b><small>очков · Забота: ${activeBase}</small></div>
+<div><span>Мамчкин</span><b>${S.pts[0]}</b><small>${MPI18n.t('home.scoreCare',{count:activeBase})}</small></div>
 <div><span>Папчкин</span><b>${S.pts[1]}</b><small>очков · Забота: ${activeBase}</small></div>
 </div>
 <button class="tabletop-continue" onclick="window.A.st()">${baseButton}　›</button>
 </div>
 </div>
-<div class="tabletop-foot">Ваш прогресс сохранён · Можно продолжить в любой момент</div>
+<div class="tabletop-foot">${MPI18n.t('home.progressSaved')}</div>
 </section>
 <section class="notes-home-card" onclick="tab='notes';go()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab='notes';go()}">
 <div class="notes-home-art"><img src="notes-calm.webp" alt="Спокойный львёнок"></div>
-<div class="notes-home-copy"><div class="notes-home-kicker">ЧТО У ВАС ПРОИЗОШЛО СЕГОДНЯ?</div><div class="notes-home-title">Заметки</div><p>Сохраняйте важные события, забавные моменты и маленькие достижения.</p><div class="notes-home-cta">Открыть заметки <span>›</span></div></div>
+<div class="notes-home-copy"><div class="notes-home-kicker">${MPI18n.t('home.notesQuestion')}</div><div class="notes-home-title">${MPI18n.t('home.notesTitle')}</div><p>${MPI18n.t('home.notesBody')}</p><div class="notes-home-cta">${MPI18n.t('home.notesOpen')} <span>›</span></div></div>
 </section>
-<div class="mode-heading">Выбери свой режим</div>
+<div class="mode-heading">${MPI18n.t('home.chooseMode')}</div>
 <div class="mode-grid">
-${mode('h-waiting.jpg','Режим ожидания','Пролог для будущих родителей',waitStatus,W.g?.on?'Продолжить':'Открыть',"window.A.dm('waiting')",W.g?.on?'live':'live')}
-${mode('h-team.jpg','Командный режим','Вся банда в деле',TM.round&&!TM.round.done?'В игре':'Не начата',TM.round&&!TM.round.done?'Продолжить':'Открыть',"window.A.dm('team')",'live')}
-${mode('h-secret.jpg','Секретный уровень','Только для двоих после отбоя',SC.round&&!SC.round.done?'В игре':'Не начата',SC.round&&!SC.round.done?'Продолжить':'Открыть',"window.A.dm('secret')",'live')}
-${mode('h-memories.jpg','Режим сохранения','40 маленьких историй',doneMem===40?'Завершено':doingMem||doneMem?'В процессе':'Не начата','Открыть',"window.A.dm('mem')",doneMem||doingMem?'live':'')}
+${mode('h-waiting.jpg',MPI18n.t('home.waitingTitle'),MPI18n.t('home.waitingSubtitle'),waitStatus,W.g?.on?MPI18n.t('status.continue'):MPI18n.t('status.open'),"window.A.dm('waiting')",W.g?.on?'live':'live')}
+${mode('h-team.jpg',MPI18n.t('home.teamTitle'),MPI18n.t('home.teamSubtitle'),TM.round&&!TM.round.done?MPI18n.t('status.inGame'):MPI18n.t('status.notStarted'),TM.round&&!TM.round.done?MPI18n.t('status.continue'):MPI18n.t('status.open'),"window.A.dm('team')",'live')}
+${mode('h-secret.jpg',MPI18n.t('home.secretTitle'),MPI18n.t('home.secretSubtitle'),SC.round&&!SC.round.done?MPI18n.t('status.inGame'):MPI18n.t('status.notStarted'),SC.round&&!SC.round.done?MPI18n.t('status.continue'):MPI18n.t('status.open'),"window.A.dm('secret')",'live')}
+${mode('h-memories.jpg',MPI18n.t('home.memoryTitle'),MPI18n.t('home.memorySubtitle'),doneMem===40?MPI18n.t('status.completed'):doingMem||doneMem?MPI18n.t('status.inProgress'):MPI18n.t('status.notStarted'),MPI18n.t('status.open'),"window.A.dm('mem')",doneMem||doingMem?'live':'')}
 </div>
-<div class="home-note">Прогресс каждого режима хранится отдельно. Переключение между играми не смешивает очки и карточки.</div>
+<div class="home-note">${MPI18n.t('home.progressSeparate')}</div>
 <div class="home-extra">
-${expired?`<div class="p od">⏰ Просрочено билетов: ${expired}<button class="b s sm" onclick="tab='tickets';go()">Открыть билеты</button></div>`:''}
+${expired?`<div class="p od">⏰ ${MPI18n.t('home.expired',{count:expired})}<button class="b s sm" onclick="tab='tickets';go()" >${MPI18n.t('home.openTickets')}</button></div>`:''}
 ${S.lose!=null?`<div class="p">⚠ ${E(S.n[S.lose])}: следующая награда потеряет один эффект (карта №50)</div>`:''}
-<div class="p"><small>Последнее достижение</small><br>${S.ach.at(-1)?E(S.ach.at(-1).i+' '+S.ach.at(-1).t+' — '+S.n[S.ach.at(-1).p]):'Твоё первое достижение ещё впереди!'}</div>
+<div class="p"><small>${MPI18n.t('home.latestAchievement')}</small><br>${S.ach.at(-1)?E(S.ach.at(-1).i+' '+S.ach.at(-1).t+' — '+S.n[S.ach.at(-1).p]):MPI18n.t('home.firstAchievement')}</div>
 </div>
 </section>`;
 }
@@ -911,7 +911,7 @@ if(g.done){let z=tmDeck(k,g.res.kind)[g.res.i],p=team?x.players[g.w]:null,owners
 if(!g.flip)return nav+'<h2>'+(team?'Исполнитель: '+E(x.players[g.w].name):'Ходит: '+E(x.players[g.w]))+'</h2><div class="card back" onclick="tmFlip(\''+k+'\')"><img src="'+img+'" style="width:100%;max-height:55vh;object-fit:contain"></div><button class="b" onclick="tmFlip(\''+k+'\')">ВЗЯТЬ КАРТУ</button>'+tools;
 return nav+'<h2>'+(team?'Исполнитель: '+E(x.players[g.w].name):'Ходит: '+E(x.players[g.w]))+'</h2><div class="card fl"><i>ИСПЫТАНИЕ №'+(g.c+1)+'</i><h3>'+E(a[0])+'</h3><p>'+E(a[1])+'</p><p class="gd">Условие успеха: '+E(a[2])+'</p>'+(+a[3]?'<div class="tm" id="tmclock">'+(g.tm==1?fmt(Math.max(0,Math.ceil((g.end-Date.now())/1000))):fmt(+a[3]))+'</div><small>'+(g.tm==1?'ТАЙМЕР ЗАПУЩЕН':'ЗАПУСК ВРУЧНУЮ')+'</small>':'')+'</div>'+(+a[3]&&!g.tm?'<button class="b" onclick="tmRun(\''+k+'\')">ЗАПУСТИТЬ ТАЙМЕР</button>':'')+'<div class="r2"><button class="b"  '+(+a[3]&&!g.tm?'disabled':'')+' onclick="tmResult(\''+k+'\',1)">✓ Успех</button><button class="b c"  '+(+a[3]&&!g.tm?'disabled':'')+' onclick="tmResult(\''+k+'\',0)">✕ Неудача</button></div>'+tools}
 
-function go(){clearInterval(tim);if(tab!='game'||!S.g||S.g.done||S.g.tm!=1)mstop();$('#v').innerHTML=tab=='game'&&S.g?gv():({home:hv,game:hv,decks:dv2,tickets:tv,hist:iv,rules:rv,notes:notesView})[tab]();$('#nav').innerHTML=[['home','🏠','Главная'],['decks','🃏','Колоды'],['tickets','🎫','Билеты'],['hist','📖','История'],['rules','📜','Правила']].map(([k,i,n])=>`<button class="${tab==k||(tab=='game'&&k=='home')?'on':''}" onclick="tab='${k}';go()"><b>${i}</b>${n}</button>`).join('');tick();wtick();tmResume();sync();{const b=$('#sb');if(b)b.textContent=AU.mute?'🔇':'🔊'}if(S.g)S.g.na=0;scrollTo(0,0)}
+function go(){clearInterval(tim);if(tab!='game'||!S.g||S.g.done||S.g.tm!=1)mstop();$('#v').innerHTML=tab=='game'&&S.g?gv():({home:hv,game:hv,decks:dv2,tickets:tv,hist:iv,rules:rv,notes:notesView})[tab]();$('#nav').innerHTML=[['home','🏠',MPI18n.t('nav.home')],['decks','🃏',MPI18n.t('nav.decks')],['tickets','🎫',MPI18n.t('nav.tickets')],['hist','📖',MPI18n.t('nav.history')],['rules','📜',MPI18n.t('nav.rules')]].map(([k,i,n])=>`<button class="${tab==k||(tab=='game'&&k=='home')?'on':''}" onclick="tab='${k}';go()"><b>${i}</b>${n}</button>`).join('');tick();wtick();tmResume();sync();{const b=$('#sb');if(b)b.textContent=AU.mute?'🔇':'🔊'}if(S.g)S.g.na=0;scrollTo(0,0)}
 function reloadSavedState(){
   try{S=Object.assign(DEF(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=DEF()}
   {const d=DEF();['tk','ab','hist','ach','comps'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=d[k]});if(!S.dk||['c','k','r'].some(k=>!Array.isArray(S.dk[k])))S.dk=d.dk;['st','use'].forEach(k=>{if(!S[k]||typeof S[k]!='object')S[k]=d[k]});if(!Array.isArray(S.pts)||S.pts.length!=2)S.pts=[0,0];if(!Array.isArray(S.n)||S.n.length!=2)S.n=d.n;if(!Array.isArray(S.sd)||S.sd.length!=2)S.sd=d.sd;S.days=Math.min(14,Math.max(1,+S.days||7));S.seq=Math.max(S.seq|0,1+Math.max(0,...S.tk.map(t=>t.id|0),...S.ab.map(t=>t.id|0)));if(S.g){S.g.na=0;if(S.g.c&&!card(S.g.c)){S.g.c=null;S.g.fl=0;S.g.tm=0}}}
