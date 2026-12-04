@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 
 const source = await readFile(new URL('../i18n.js', import.meta.url), 'utf8');
+const appSource = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 class TestCustomEvent {
   constructor(type, options = {}) {
@@ -74,3 +75,13 @@ assert.equal(brokenStorage.MPI18n.getLanguage(), 'ru');
 assert.equal(brokenStorage.MPI18n.setLanguage('en'), true, 'Language switching must remain usable without storage');
 
 console.log('Localization verification passed: Russian default, English selection, persistence, document language, locale normalization, fallback and storage failure handling.');
+
+for (const key of ['home.kicker', 'home.continue', 'home.notesTitle', 'home.chooseMode', 'home.waitingTitle', 'home.teamTitle', 'home.secretTitle', 'home.memoryTitle', 'nav.home', 'nav.rules']) {
+  assert.ok(appSource.includes(`MPI18n.t('${key}')`), `The app shell must use the localized key ${key}`);
+  assert.ok(source.includes(`'${key}'`), `The localization runtime must define ${key}`);
+}
+console.log('Localized app shell verification passed: home screen, mode cards and primary navigation use translation keys.');
+
+for (const key of ['game.choosePlayer', 'game.success', 'game.fail', 'game.timer.start', 'game.hint.goal', 'game.deck.challenge', 'game.deck.reward', 'game.deck.care']) assert.ok(source.includes(`'${key}'`), `Missing translation: ${key}`);
+for (const key of ['game.choosePlayer', 'game.success', 'game.timer.start', 'game.hint.goal']) assert.ok(appSource.includes(`MPI18n.t('${key}')`), `Missing app translation usage: ${key}`);
+console.log('Base game interface localization checks passed.');
