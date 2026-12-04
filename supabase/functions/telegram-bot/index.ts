@@ -35,13 +35,13 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 async function telegram(method: string, payload: Record<string, unknown>) {
-  const response = await fetch(\`https://api.telegram.org/bot\${BOT_TOKEN}/\${method}\`, {
+  const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),
   });
   const result = await response.json();
-  if (!response.ok || !result.ok) throw new Error(\`Telegram API request failed: \${method}\`);
+  if (!response.ok || !result.ok) throw new Error(`Telegram API request failed: ${method}`);
   return result;
 }
 
@@ -168,7 +168,7 @@ async function saveFamilyBook(req: Request): Promise<Response> {
     telegramForm.set("caption", caption);
     telegramForm.set("document", new File([document], fileName, { type: "text/html" }));
 
-    const response = await fetch(\`https://api.telegram.org/bot\${BOT_TOKEN}/sendDocument\`, {
+    const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`, {
       method: "POST",
       body: telegramForm
     });
