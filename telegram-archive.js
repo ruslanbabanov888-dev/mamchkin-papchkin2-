@@ -23,8 +23,8 @@
     const en = language() === 'en';
     const mb = (size / (1024 * 1024)).toFixed(2);
     const message = en
-      ? 'Send “' + fileName + '” (' + mb + ' MB) to your private chat with the Mamchkin & Papchkin bot? The complete book and all media embedded in it (photos, videos and audio) will be transmitted through Supabase to Telegram and stored in Telegram. Nothing is uploaded automatically. Continue?'
-      : 'Отправить «' + fileName + '» (' + mb + ' МБ) в личный чат с ботом Мамчкин & Папчкин? Полная книга вместе со всеми вложениями (фото, видео и аудио) будет передана через Supabase в Telegram и сохранена в Telegram. Без вашего подтверждения ничего не отправляется. Продолжить?';
+      ? 'Send “' + fileName + '” (' + mb + ' MB) to your private chat with the Mamchkin & Papchkin bot? The complete book and all media embedded in it (photos, videos and audio) will be transmitted through Supabase to Telegram and stored in Telegram. Nothing is uploaded automatically. This is a regular Telegram cloud chat with the bot, not a Secret Chat. Continue?'
+      : 'Отправить «' + fileName + '» (' + mb + ' МБ) в личный чат с ботом Мамчкин & Папчкин? Полная книга вместе со всеми вложениями (фото, видео и аудио) будет передана через Supabase в Telegram и сохранена в Telegram. Без вашего подтверждения ничего не отправляется. Это обычный облачный чат Telegram с ботом, а не секретный чат. Продолжить?';
 
     if (app && typeof app.showConfirm === 'function') {
       return new Promise(resolve => app.showConfirm(message, confirmed => resolve(confirmed === true)));
