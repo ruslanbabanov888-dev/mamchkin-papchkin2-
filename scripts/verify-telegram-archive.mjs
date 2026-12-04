@@ -122,6 +122,15 @@ assert.equal(payload.message_id, 44);
 assert.equal(sentDocument.get('chat_id'), '987654321');
 assert.equal(sentDocument.get('document').name, 'Family.html');
 
+const largeForm = new FormData();
+largeForm.set('action', 'save_family_book');
+largeForm.set('init_data', validInitData);
+largeForm.set('document', new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'Large.html', { type: 'text/html' }));
+const largeResponse = await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot', {
+  method: 'POST', headers: { origin: 'https://ruslanbabanov888-dev.github.io' }, body: largeForm
+}));
+assert.equal(largeResponse.status, 413, 'Backend must reject oversized multipart bodies before parsing the file');
+
 const invalidForm = new FormData();
 invalidForm.set('action', 'save_family_book');
 invalidForm.set('init_data', validInitData.replace(/hash=[^&]+/, 'hash=' + '0'.repeat(64)));
