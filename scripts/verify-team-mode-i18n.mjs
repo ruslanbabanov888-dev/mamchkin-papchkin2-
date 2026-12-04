@@ -29,7 +29,7 @@ assert.equal(care[0], 'Gang Bartender');
 assert.equal(care[2], 'The drinks have been delivered.');
 const reward = window.MPAddonI18n.localizeModeCard('team', 'r', 2, ['Главный заместитель Босса','Описание','Срок']);
 assert.equal(reward[0], "The Boss's Chief Deputy");
-assert.equal(window.MPAddonI18n.localizeModeCard('secret','c',0,original), original, 'Other add-on decks must not be translated by the Team Mode overlay');
+assert.equal(window.MPAddonI18n.localizeModeCard('waiting','c',0,original), original, 'Waiting deck must not be translated by the Team Mode overlay');
 assert.ok(app.includes("const displayDeck=t=>tmDeck(k,t).map((card,i)=>window.MPAddonI18n?.localizeModeCard(k,t,i,card)||card)"), 'Team Mode renderer must use the display-only translation overlay');
 assert.ok(app.includes("displayDeck('c')") && app.includes("displayDeck(g.res.kind)"), 'Team Mode challenge and outcome cards must use translated display copies');
 console.log('Team Mode localization verification passed: 40 cards, original payload preservation, timer integrity and renderer wiring.');
