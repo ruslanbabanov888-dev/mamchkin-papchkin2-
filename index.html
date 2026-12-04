@@ -1031,7 +1031,7 @@ const notesInitialization=notesLoad().then(items=>{
 });
 function notesDateChange(v){if(!notesValidDate(v))return;notesDate=v;notesEditing=null;go()}
 async function notesSave(){
- const en=MPI18n.getLanguage()==='en';
+ const en=typeof MPI18n!=='undefined'&&MPI18n.getLanguage()==='en';
  if(!notesReady)return toast(en?'Please wait, notes are still loading':'Подождите, заметки ещё загружаются');
  const title=$('#note-title')?.value.trim()||'';
  const body=$('#note-body')?.value.trim()||'';
