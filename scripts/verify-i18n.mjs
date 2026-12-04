@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 
 const source = await readFile(new URL('../i18n.js', import.meta.url), 'utf8');
+const addonSource = await readFile(new URL('../addon-i18n.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 class TestCustomEvent {
@@ -107,3 +108,24 @@ assert.ok(appSource.includes('MPI18n.cardHint'));
 assert.ok(appSource.includes("MPI18n.t('game.mic.on')"));
 console.log('Base deck content localization checks passed: 70 card titles/descriptions, 30 challenge hints, metadata safety and microphone/timer copy.');
 
+
+const addonWindow = { MPI18n: fresh.api };
+runInNewContext(addonSource, { window: addonWindow, Object, Array, Number });
+assert.equal(addonWindow.MPAddonI18n.waitingCount, 40);
+assert.equal(fresh.api.setLanguage('en'), true);
+for (let number = 1; number <= 40; number += 1) {
+  const sourceCard = { n: number, t: 'Русское название', x: 'Лёгкая', s: 30, d: 'Русское описание', w: 'Русское условие' };
+  const localized = addonWindow.MPAddonI18n.localize('waiting', number, sourceCard);
+  assert.notEqual(localized.t, sourceCard.t, `Waiting card ${number} title must be translated`);
+  assert.notEqual(localized.d, sourceCard.d, `Waiting card ${number} description must be translated`);
+  assert.notEqual(localized.w, sourceCard.w, `Waiting card ${number} success condition must be translated`);
+  assert.equal(localized.n, number, 'Card numbers must remain unchanged');
+  assert.equal(localized.s, 30, 'Timer seconds must remain unchanged');
+}
+const russianAddonWindow = { MPI18n: boot().api };
+assert.equal(russianAddonWindow.MPI18n.getLanguage(), 'ru');
+const untouched = { n: 1, t: 'Зеркало ожидания', x: 'Лёгкая', s: 60, d: 'Оригинал', w: 'Оригинальное условие' };
+assert.equal(addonWindow.MPAddonI18n.localize('waiting', 1, untouched).t, 'Bump Mirror');
+assert.equal(addonWindow.MPAddonI18n.localize('team', 1, untouched), untouched);
+assert.ok(appSource.includes("MPAddonI18n.localize('waiting'"));
+console.log('Waiting deck localization checks passed: all 40 cards, categories, preserved card numbers and timers.');
