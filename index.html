@@ -374,7 +374,7 @@ function mpDownloadHelp(opts){
   a.textContent=(opts.telegramMiniApp?'⬇️ Скачать файл «':'⬇️ Открыть / скачать «')+opts.name+'»';
   a.style.cssText='display:block;text-align:center;margin:10px 0;padding:12px;border-radius:12px;background:#c49a5c;color:#101a32;font-weight:700;text-decoration:none';
   card.appendChild(a);
-  const hint=document.createElement('p');hint.style.cssText='margin:0 0 12px;font-size:13px;color:#6b5a3a';hint.textContent=opts.telegramMiniApp?'Нажмите ссылку один раз. Если загрузка не началась — нажмите и удерживайте её и выберите «Скачать ссылку». Файл остаётся на устройстве.':'Если ничего не произошло — нажмите и удерживайте ссылку: должно появиться меню «Скачать ссылку» или «Открыть в браузере».
+  const hint=document.createElement('p');hint.style.cssText='margin:0 0 12px;font-size:13px;color:#6b5a3a';hint.textContent=opts.telegramMiniApp?'Нажмите ссылку один раз. Если загрузка не началась — нажмите и удерживайте её и выберите «Скачать ссылку». Файл остаётся на устройстве.':'Если ничего не произошло — нажмите и удерживайте ссылку: должно появиться меню «Скачать ссылку» или «Открыть в браузере». ';
   card.appendChild(hint);
  }
  const diagWrap=document.createElement('details');diagWrap.style.cssText='margin-top:6px';
