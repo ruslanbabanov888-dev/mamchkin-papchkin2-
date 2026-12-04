@@ -1,8 +1,8 @@
 // Мамчкин и Папчкин — Service Worker
 // Сетевой приоритет для страниц, кеш для статических ресурсов и офлайн-резерв.
 
-const CACHE = 'mamchkin-papchkin-v11';
-const LEGACY_CACHES = ['mamchkin-v3', 'mamchkin-v5'];
+const CACHE = 'mamchkin-papchkin-v12';
+const LEGACY_CACHES = ['mamchkin-v3', 'mamchkin-v5', 'mamchkin-papchkin-v11'];
 
 const CORE_FILES = [
   './',
@@ -23,7 +23,8 @@ const OPTIONAL_FILES = [
   'notes-dreamer.webp',
   'notes-storage.js',
   'i18n.js',
-  'printer.js'
+  'printer.js',
+  'telegram-archive.js'
 ];
 
 const STATIC_DESTINATIONS = new Set([

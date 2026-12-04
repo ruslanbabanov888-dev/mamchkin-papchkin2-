@@ -13,6 +13,11 @@ The function intentionally has `verify_jwt = false` because Telegram sends webho
 
 ## Current behavior
 
+- Receives optional HTML family-book backups from the Telegram Mini App.
+- Validates Telegram `initData` with the bot token and rejects stale or invalid sessions.
+- Accepts only HTML files up to 10 MiB from the exact GitHub Pages origin, then forwards the file directly to the user's private bot chat using `sendDocument`.
+- Does not write uploaded book files to Supabase Storage or the database; the Edge Function acts only as a transient relay.
+
 - `/start`: greeting and a Web App button to the GitHub Pages app.
 - `/help`, `/about`, `/language`, `/privacy`: static replies.
 - Registers the command menu on function startup.

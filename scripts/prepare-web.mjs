@@ -11,6 +11,7 @@ const files = [
   'printer.js',
   'book-export.js',
   'book-viewer.js',
+  'telegram-archive.js',
   'vip-passes.js',
   'time-capsule.js',
   'emblem.png',
