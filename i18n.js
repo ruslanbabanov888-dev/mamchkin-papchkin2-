@@ -447,6 +447,23 @@
     return true;
   }
 
+  function localizeCard(card) {
+    if (!card || currentLanguage !== 'en') return card;
+    const prefix = 'card.' + card.number + '.';
+    const title = translate(prefix + 'title');
+    if (title === prefix + 'title') return card;
+    const localized = { ...card, title, description: translate(prefix + 'description') };
+    if (card.difficulty) localized.difficulty = translate('card.difficulty.' + card.difficulty);
+    if (card.tag) localized.tag = translate('card.tag.' + card.tag);
+    return localized;
+  }
+
+  function cardHint(number) {
+    const key = 'hint.card.' + Number(number);
+    const value = translate(key);
+    return value === key ? null : value;
+  }
+
   function hasTranslation(key, language = currentLanguage) {
     const normalized = normalizeLanguage(language);
     return !!normalized && Object.prototype.hasOwnProperty.call(messages[normalized], String(key));
@@ -460,6 +477,8 @@
     setLanguage,
     t: translate,
     addMessages,
-    hasTranslation
+    hasTranslation,
+    localizeCard,
+    cardHint
   });
 })();
