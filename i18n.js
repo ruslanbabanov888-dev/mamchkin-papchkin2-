@@ -44,7 +44,7 @@
 
   function interpolate(template, values) {
     if (!values || typeof values !== 'object') return template;
-    return template.replace(/\\{([a-zA-Z0-9_]+)\\}/g, (match, key) =>
+    return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, key) =>
       Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : match
     );
   }
