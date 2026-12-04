@@ -11,6 +11,7 @@
       'language.title': 'Язык приложения',
       'language.ru': 'Русский',
       'language.en': 'Английский',
+      'language.note': 'Перевод остальных экранов подключается постепенно.',
       'common.save': 'Сохранить',
       'common.cancel': 'Отмена',
       'common.back': 'Назад'
@@ -20,6 +21,7 @@
       'language.title': 'App language',
       'language.ru': 'Russian',
       'language.en': 'English',
+      'language.note': 'Translations for the remaining screens are being added gradually.',
       'common.save': 'Save',
       'common.cancel': 'Cancel',
       'common.back': 'Back'
@@ -41,6 +43,11 @@
   }
 
   let currentLanguage = readSavedLanguage() || DEFAULT_LANGUAGE;
+  try {
+    if (window.document && window.document.documentElement) window.document.documentElement.lang = currentLanguage;
+  } catch (_) {
+    // The runtime can also be used in non-document test environments.
+  }
 
   function interpolate(template, values) {
     if (!values || typeof values !== 'object') return template;
@@ -66,6 +73,11 @@
     if (!next) return false;
 
     currentLanguage = next;
+    try {
+      if (window.document && window.document.documentElement) window.document.documentElement.lang = currentLanguage;
+    } catch (_) {
+      // The language preference remains valid even if the document is unavailable.
+    }
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
     } catch (_) {
