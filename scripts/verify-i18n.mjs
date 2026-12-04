@@ -40,8 +40,11 @@ assert.equal(fresh.api.t('common.save'), 'Save');
 assert.equal(fresh.events.at(-1).type, 'mp2:languagechange');
 assert.equal(fresh.events.at(-1).detail.language, 'en');
 
-fresh.api.addMessages('en', { 'test.fallback': 'English fallback test' });
+fresh.api.addMessages('ru', { 'test.ru-only': 'Русский резерв' });
+fresh.api.addMessages('en', { 'test.fallback': 'English fallback test', 'test.greeting': 'Hello {name}' });
 assert.equal(fresh.api.t('test.fallback'), 'English fallback test');
+assert.equal(fresh.api.t('test.ru-only'), 'Русский резерв', 'Missing English messages must fall back to Russian');
+assert.equal(fresh.api.t('test.greeting', { name: 'Boss' }), 'Hello Boss');
 assert.equal(fresh.api.t('common.back'), 'Back');
 
 assert.equal(fresh.api.setLanguage('fr'), false, 'Unsupported languages must not replace the current language');
