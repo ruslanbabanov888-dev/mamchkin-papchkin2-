@@ -536,7 +536,7 @@ async rstConfirm(){
   keys.forEach(key => localStorage.removeItem(key));
   M(`<h2>Готово</h2><p>Игровые данные на этом устройстве очищены.</p><button class="b" onclick="location.reload()">Продолжить</button>`);
 }};
-const tools=()=>`<div class="r2"><button class="b s" onclick="A.skip()">${MPI18n.t('game.skip')}</button>${S.g.rep?'':'<button class="b s" onclick="A.rep()">${MPI18n.t('game.replace')}</button>'}</div>`;
+const tools=()=>'<div class="r2"><button class="b s" onclick="A.skip()">'+MPI18n.t('game.skip')+'</button>'+(S.g.rep?'':'<button class="b s" onclick="A.rep()">'+MPI18n.t('game.replace')+'</button>')+'</div>';
 const em=i=>`<svg class="em" viewBox="0 0 100 100"><use href="#${i?'lion':'lioness'}"/></svg>`,fmt=n=>String(n/60|0).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
 const BK=`<svg class="bk" viewBox="0 0 300 440"><rect width="300" height="440" rx="14" fill="#0f1730"/><rect x="14" y="14" width="272" height="412" rx="5" fill="url(#dm)" stroke="#cf9a52" stroke-width="1.6"/><rect x="60" y="34" width="180" height="42" fill="#0f1730"/><rect x="60" y="366" width="180" height="42" fill="#0f1730"/><g fill="#cf9a52" font-family="system-ui,sans-serif" font-size="30" font-weight="300" text-anchor="middle"><text x="150" y="64" textLength="170">МАМЧКИН</text><text x="150" y="396" textLength="170">ПАПЧКИН</text></g><svg x="24" y="91" width="252" height="261" viewBox="0 0 600 611"><use href="#emb"/></svg></svg>`;
 function gv(){const g=S.g;
