@@ -123,7 +123,7 @@ async function saveBlob(blob, fileName = 'Семейная книга.zip', mime
   const file = new File([blob], name, { type: mimeType });
   logDiag('file-ready', `${file.name}, ${(file.size / 1024).toFixed(0)} КБ`);
 
-  if (typeof navigator.share === 'function') {
+  if (!telegramMiniApp && typeof navigator.share === 'function') {
     try {
       let canShareInfo;
       try { canShareInfo = navigator.canShare ? String(navigator.canShare({ files: [file] })) : 'navigator.canShare отсутствует'; }
@@ -160,6 +160,8 @@ async function saveBlob(blob, fileName = 'Семейная книга.zip', mime
       logDiag('web-share:exception', error?.message || error);
       console.warn('Native file sharing is unavailable; trying browser fallback', error);
     }
+  } else if (telegramMiniApp) {
+    logDiag('web-share', 'пропущен в Telegram Mini App: передаём локальный Blob через явную ссылку, без системного меню');
   } else {
     logDiag('web-share', 'navigator.share недоступен в этом окружении');
   }
@@ -194,24 +196,34 @@ async function saveBlob(blob, fileName = 'Семейная книга.zip', mime
   logDiag('fallback-link:created', `${(blob.size / 1024).toFixed(0)} КБ`);
   const link = document.createElement('a');
   link.href = url;
-  link.target = '_blank';
-  link.rel = 'noopener';
+  if (!telegramMiniApp) {
+    link.target = '_blank';
+    link.rel = 'noopener';
+  }
   link.download = name;
   link.style.position = 'fixed';
   link.style.left = '-9999px';
   document.body.appendChild(link);
-  try {
-    link.click();
-    logDiag('fallback-link:auto-click', 'выполнен без исключения (это не доказывает, что файл реально сохранён)');
-  } catch (error) {
-    logDiag('fallback-link:auto-click-error', error?.message || error);
-  } finally {
+  if (telegramMiniApp) {
+    // A synthetic click in Telegram's Android WebView may be ignored or open
+    // an empty secondary view. Keep the visible, user-activated link in the
+    // help dialog as the only download action.
+    logDiag('fallback-link:manual-tap-required', 'в Telegram ссылка будет нажата пользователем в текущем WebView');
     link.remove();
+  } else {
+    try {
+      link.click();
+      logDiag('fallback-link:auto-click', 'выполнен без исключения (это не доказывает, что файл реально сохранён)');
+    } catch (error) {
+      logDiag('fallback-link:auto-click-error', error?.message || error);
+    } finally {
+      link.remove();
+    }
   }
 
   const diagnostics = diagText();
   try {
-    window.dispatchEvent(new CustomEvent('mp-manual-download-ready', { detail: { url, name, mimeType, diagnostics } }));
+    window.dispatchEvent(new CustomEvent('mp-manual-download-ready', { detail: { url, name, mimeType, diagnostics, telegramMiniApp } }));
   } catch (_) {}
   setTimeout(() => URL.revokeObjectURL(url), 15 * 60 * 1000);
   return { saved: false, method: 'browser-open', name, url, diagnostics };
