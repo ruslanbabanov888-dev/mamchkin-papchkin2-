@@ -10,7 +10,7 @@ const files = [
   'notes-storage.js',
   'printer.js',
   'book-export.js',
-  'book-viewer.js',
+  'book-viewer.js',\n  'telegram-archive.js',
   'vip-passes.js',
   'time-capsule.js',
   'emblem.png',
