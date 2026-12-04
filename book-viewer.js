@@ -16,10 +16,11 @@ function decorate(source,opts){
  const favoriteKey='mp-book-favorites-'+bookId+'-v1';
  const motionKey='mp-book-animation-'+bookId+'-v1';
  const pages=[];
+ const brandName=window.MPI18n?.t('app.name')||'Мамчкин & Папчкин';
  const coverHeading=isNotes?'КНИГА<br><strong>ЗАМЕТОК</strong>':(title==='Маленькая большая история'?'МАЛЕНЬКАЯ<br><strong>БОЛЬШАЯ</strong><br>ИСТОРИЯ':esc(title));
  const coverSubtitle=isNotes?'События, мысли и моменты нашей семьи':'Наша история.<br>От ожидания до первых открытий';
  const coverTagline=isNotes?'Каждая запись — частичка нашей жизни':'Как мы ждали, встречали и росли вместе';
- const cover='<section class="cover-page"><div class="brand"><span class="crown">♕</span><div>МАМЧКИН &amp; ПАПЧКИН</div></div><div class="photo-frame">'+(opts.photo?'<img src="'+opts.photo+'" alt="Семейная фотография">':'<span>МЕСТО ДЛЯ ФОТО</span>')+'<svg viewBox="0 0 520 430" aria-hidden="true"><g fill="none" stroke="#b68b4d" stroke-width="2"><path d="M40 390Q15 280 55 170L93 82M480 390Q505 280 465 170L427 82"/><path d="M48 320q-45-8-38-45q32 0 38 45m7-44q-35-24-12-52q29 17 12 52m12-44q-22-34 8-53q20 27-8 53m-25 116q-40 4-42-31q31-9 42 31M472 320q45-8 38-45q-32 0-38 45m-7-44q35-24 12-52q-29 17-12 52m-12-44q22-34-8-53q-20 27 8 53m25 116q40 4 42-31q-31-9-42 31"/></g></svg></div><h1>'+coverHeading+'</h1><div class="rule">✦</div><p class="subtitle">'+coverSubtitle+'</p><p class="tagline">'+coverTagline+'</p><div class="heart">♡</div></section>';
+ const cover='<section class="cover-page"><div class="brand"><span class="crown">♕</span><div>'+esc(brandName.toUpperCase())+'</div></div><div class="photo-frame">'+(opts.photo?'<img src="'+opts.photo+'" alt="Семейная фотография">':'<span>МЕСТО ДЛЯ ФОТО</span>')+'<svg viewBox="0 0 520 430" aria-hidden="true"><g fill="none" stroke="#b68b4d" stroke-width="2"><path d="M40 390Q15 280 55 170L93 82M480 390Q505 280 465 170L427 82"/><path d="M48 320q-45-8-38-45q32 0 38 45m7-44q-35-24-12-52q29 17 12 52m12-44q-22-34 8-53q20 27-8 53m-25 116q-40 4-42-31q31-9 42 31M472 320q45-8 38-45q-32 0-38 45m-7-44q35-24 12-52q-29 17-12 52m-12-44q22-34-8-53q-20 27 8 53m25 116q40 4 42-31q-31-9-42 31"/></g></svg></div><h1>'+coverHeading+'</h1><div class="rule">✦</div><p class="subtitle">'+coverSubtitle+'</p><p class="tagline">'+coverTagline+'</p><div class="heart">♡</div></section>';
  pages.push({kind:'cover',title:'Обложка',summary:'Обложка семейной книги',html:cover});
  if(isNotes){
   const idx=d.querySelector('.index');
