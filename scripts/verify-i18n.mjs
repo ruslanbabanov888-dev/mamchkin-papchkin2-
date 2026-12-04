@@ -4,6 +4,9 @@ import { runInNewContext } from 'node:vm';
 
 const source = await readFile(new URL('../i18n.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const bookViewerSource = await readFile(new URL('../book-viewer.js', import.meta.url), 'utf8');
+const bookExportSource = await readFile(new URL('../book-export.js', import.meta.url), 'utf8');
+const printerSource = await readFile(new URL('../src/printer.js', import.meta.url), 'utf8');
 
 class TestCustomEvent {
   constructor(type, options = {}) {
@@ -112,3 +115,7 @@ for (const key of ['app.name', 'game.home']) assert.ok(source.includes("'" + key
 assert.ok(appSource.includes("MPI18n.t('game.home')"), 'The in-game return-to-home action must be localized');
 assert.ok(appSource.includes("MPI18n.t('app.name')"), 'The app brand must follow the selected language');
 assert.ok(appSource.includes('deckDisplayName(d)'), 'Deck titles must use the localized brand');
+assert.ok(appSource.includes("E(MPI18n.t('app.name').toUpperCase())"), 'VIP pass brands must follow the selected language');
+assert.ok(bookViewerSource.includes("window.MPI18n?.t('app.name')") && bookViewerSource.includes('esc(brandName.toUpperCase())'), 'Interactive book covers must use the localized brand');
+assert.ok(bookExportSource.includes("window.MPI18n?.t('app.name')"), 'Offline archive instructions must use the localized brand');
+assert.ok(printerSource.includes("window.MPI18n?.t('app.name')"), 'Shared VIP file text must use the localized brand');
