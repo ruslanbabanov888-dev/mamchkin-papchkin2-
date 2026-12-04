@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { Blob, File } from 'node:buffer';
 
 const source = await readFile(new URL('../src/printer.js', import.meta.url), 'utf8');
-const code = source.replace(/^import .*;\\s*$/gm, '');
+const code = source.replace(/^import .*;\s*$/gm, '');
 const events = [];
 let pickerCalls = 0;
 let linkClicked = false;
