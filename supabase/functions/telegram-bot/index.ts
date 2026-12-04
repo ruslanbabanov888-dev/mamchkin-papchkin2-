@@ -3,7 +3,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const WEBHOOK_SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
 const FUNCTION_URL = "https://hfjfjmkvqdqmdkcdeoxj.supabase.co/functions/v1/telegram-bot";
-const WEB_APP_URL = "https://ruslanbabanov888-dev.github.io/mamchkin-papchkin2-";
+const WEB_APP_URL = "https://ruslanbabanov888-dev.github.io/mamchkin-papchkin2-/";
 const APP_ORIGIN = "https://ruslanbabanov888-dev.github.io";
 const MAX_ARCHIVE_BYTES = 5 * 1024 * 1024;
 const MAX_INIT_DATA_AGE_SECONDS = 12 * 60 * 60;
