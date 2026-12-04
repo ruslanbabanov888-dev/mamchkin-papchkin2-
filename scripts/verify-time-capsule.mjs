@@ -14,6 +14,6 @@ assert.ok(html.includes('src="time-capsule.js"'));
 assert.ok(prepare.includes("'time-capsule.js'"));
 assert.ok(js.includes("function seal(label)")&&!js.includes("const paw="),'Envelope seal must be a text wax stamp, not a paw');
 assert.ok(js.includes("ВВЕДИТЕ ПАРОЛЬ")&&js.includes("parent.MPTimeCapsule.openCapsule")&&js.includes('class="mp-tc-seal"'),'Clicking the seal must open the password/unlock flow');
-assert.ok(js.includes('<option value="pass" selected>Только пароль</option>'),'New sealed messages must default to password protection');
+assert.ok(js.includes('<option value="pass" selected>')&&js.includes("tr('Только пароль','Password only')"),'New sealed messages must default to password protection in every language');
 // Release gate: verify the sealed envelope stamp and password-opening interaction before packaging.
 console.log('Time capsule verification passed.');
