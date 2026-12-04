@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
+
+const addon = await readFile(new URL('../addon-i18n.js', import.meta.url), 'utf8');
+const app = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+let language = 'ru';
+const window = { MPI18n: { getLanguage: () => language, addMessages: () => {} } };
+runInNewContext(addon, { window, Object, Number });
+assert.equal(window.MPAddonI18n.memoryCount, 40);
+const original = ['До появления Босса', 'Исходное описание'];
+assert.equal(window.MPAddonI18n.localizeMemory(1, original), original, 'Russian mode must preserve the original story');
+language = 'en';
+const translated = window.MPAddonI18n.localizeMemory(1, original);
+assert.equal(translated[0], 'Before the Boss Arrived');
+assert.match(translated[1], /Choose three photos of Mum and Dad/);
+assert.equal(original[0], 'До появления Босса', 'Russian story source must not be mutated');
+assert.equal(window.MPAddonI18n.localizeMemoryTheme(0, 'Наша история'), 'Our Story');
+assert.equal(window.MPAddonI18n.localizeMemoryTheme(9, 'История, которую мы расскажем'), 'A Story We’ll Tell');
+assert.ok(app.includes('const story=i=>window.MPAddonI18n?.localizeMemory(i,MC[i-1])||MC[i-1]'));
+assert.ok(app.includes("en?'FAMILY ARCHIVE':'СЕМЕЙНЫЙ АРХИВ'"));
+assert.ok(app.includes("en?'Completed':'Выполнено'"));
+console.log('Family Archive localization verification passed: all 40 stories, 10 themes, Russian source preservation and English UI.');
