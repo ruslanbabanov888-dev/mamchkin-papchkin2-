@@ -3,7 +3,7 @@
 
   const ENDPOINT = 'https://hfjfjmkvqdqmdkcdeoxj.supabase.co/functions/v1/telegram-bot';
   const BOT_URL = 'https://t.me/mamchkin_papchkin_bot';
-  const MAX_BYTES = 5 * 1024 * 1024;
+  const MAX_BYTES = 10 * 1024 * 1024;
 
   function webApp() {
     return window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
