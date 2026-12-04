@@ -14,6 +14,9 @@ assert.ok(modes.includes("L('Секретный уровень','Secret Level')"
 assert.ok(modes.includes("L('Мои карты','My cards')"));
 assert.ok(modes.includes("L('Заменить без штрафа','Replace without penalty')"));
 assert.ok(modes.includes("L('Успех!','Success!')"));
+assert.ok(modes.includes("L('Владелец награды: ','Reward owner: ')"));
+assert.ok(modes.includes("L('ИСПЫТАНИЕ №','CHALLENGE #')"));
+assert.ok(modes.includes("L('Настроить абонемент','Customize pass')"));
 assert.ok(modes.includes("L('Мои карты','My cards')"));
 assert.ok(!modes.includes("${L('ВЗЯТЬ КАРТУ','DRAW A CARD')}"), 'Concatenated markup must evaluate the translation helper');
 assert.ok(!modes.includes("${L('ЗАПУСТИТЬ ТАЙМЕР','START TIMER')}"), 'Concatenated timer markup must evaluate the translation helper');
