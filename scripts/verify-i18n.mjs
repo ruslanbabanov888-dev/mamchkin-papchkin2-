@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
+
+const source = await readFile(new URL('../i18n.js', import.meta.url), 'utf8');
+
+function boot(seed = {}) {
+  const values = new Map(Object.entries(seed));
+  const events = [];
+  class TestCustomEvent {
+    constructor(type, options = {}) {
+      this.type = type;
+      this.detail = options.detail;
+    }
+  }
+  const window = {
+    CustomEvent: TestCustomEvent,
+    dispatchEvent(event) { events.push(event); },
+    localStorage: {
+      getItem(key) { return values.has(key) ? values.get(key) : null; },
+      setItem(key, value) { values.set(key, String(value)); }
+    }
+  };
+  runInNewContext(source, { window, Object, String, Array });
+  return { api: window.MPI18n, values, events };
+}
+
+const fresh = boot();
+assert.equal(fresh.api.getLanguage(), 'ru', 'Russian must be the first-run default');
+assert.deepEqual(fresh.api.getSupportedLanguages(), ['ru', 'en']);
+assert.equal(fresh.api.t('language.title'), 'Язык приложения');
+assert.equal(fresh.api.t('missing.key'), 'missing.key', 'Unknown keys must remain visible for diagnostics');
+
+assert.equal(fresh.api.setLanguage('en'), true);
+assert.equal(fresh.api.getLanguage(), 'en');
+assert.equal(fresh.values.get('mp2_language_v1'), 'en', 'Language preference must use its own storage key');
+assert.equal(fresh.api.t('language.title'), 'App language');
+assert.equal(fresh.api.t('common.save'), 'Save');
+assert.equal(fresh.events.at(-1).type, 'mp2:languagechange');
+assert.equal(fresh.events.at(-1).detail.language, 'en');
+
+fresh.api.addMessages('en', { 'test.fallback': 'English fallback test' });
+assert.equal(fresh.api.t('test.fallback'), 'English fallback test');
+assert.equal(fresh.api.t('common.back'), 'Back');
+
+assert.equal(fresh.api.setLanguage('fr'), false, 'Unsupported languages must not replace the current language');
+assert.equal(fresh.api.getLanguage(), 'en');
+
+const restored = boot({ mp2_language_v1: 'en-US' });
+assert.equal(restored.api.getLanguage(), 'en', 'Stored locale tags must normalize to their base language');
+
+const fallback = boot({ mp2_language_v1: 'fr-FR' });
+assert.equal(fallback.api.getLanguage(), 'ru', 'Unsupported saved languages must fall back to Russian');
+
+const brokenStorage = {
+  CustomEvent: TestCustomEvent,
+  dispatchEvent() {},
+  localStorage: {
+    getItem() { throw new Error('storage unavailable'); },
+    setItem() { throw new Error('storage unavailable'); }
+  }
+};
+runInNewContext(source, { window: brokenStorage, Object, String, Array });
+assert.equal(brokenStorage.MPI18n.getLanguage(), 'ru');
+assert.equal(brokenStorage.MPI18n.setLanguage('en'), true, 'Language switching must remain usable without storage');
+
+console.log('Localization verification passed: Russian default, English selection, persistence, locale normalization, fallback and storage failure handling.');
