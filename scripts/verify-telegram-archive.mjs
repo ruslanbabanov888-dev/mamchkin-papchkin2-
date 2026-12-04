@@ -22,7 +22,7 @@ assert.ok(privacy.includes('Telegram Mini Apps') && !privacy.includes('VK Mini A
 assert.ok(privacy.includes('Необязательная резервная копия в Telegram') && privacy.includes('Только после') && privacy.includes('не сохраняется в Supabase Storage'), 'Privacy policy must describe opt-in Telegram backup and transient Supabase relay');
 assert.ok(packageJson.scripts.verify.includes('verify-telegram-archive.mjs'), 'Full verification must run Telegram archive tests');
 assert.ok(edgeSource.includes('verifyTelegramInitData') && edgeSource.includes('sendDocument'), 'Backend must authenticate Telegram initData and send the document');
-assert.ok(edgeSource.includes('MAX_ARCHIVE_BYTES = 5 * 1024 * 1024') && edgeSource.includes('origin_not_allowed'), 'Backend must enforce the 5 MiB cap and strict origin check');
+assert.ok(edgeSource.includes('MAX_ARCHIVE_BYTES = 10 * 1024 * 1024') && edgeSource.includes('origin_not_allowed'), 'Backend must enforce the 10 MiB cap and strict origin check');
 assert.ok(edgeSource.includes('.join("\\n")'), 'Telegram initData signature must use newline-separated check string');
 
 const requests = [];
@@ -55,7 +55,7 @@ assert.equal(upload.options.body.get('document').name, 'Family.html');
 assert.equal(archive.openArchive(), true);
 assert.equal(requests.find(item => item.opened)?.opened, 'https://t.me/mamchkin_papchkin_bot');
 
-const tooLarge = new Blob([new Uint8Array(5 * 1024 * 1024 + 1)], { type: 'text/html' });
+const tooLarge = new Blob([new Uint8Array(10 * 1024 * 1024 + 1)], { type: 'text/html' });
 await assert.rejects(() => archive.save(tooLarge, 'Too-large.html'), /file_too_large/);
 
 let cancelFetchCalls = 0;
