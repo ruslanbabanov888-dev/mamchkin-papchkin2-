@@ -83,7 +83,7 @@ window.MPBookExport={
   });
   const standalone='<!doctype html>'+parsed.documentElement.outerHTML;
   files[0].data=standalone.replace('</style>',' .offline-action{display:inline-block;margin:8px;padding:8px 12px;border:1px solid #bd914d;border-radius:14px;color:#d9bd87;font:12px Arial,sans-serif}</style>');
-  files.push(...assets,{name:'ПРОЧИТАЙТЕ.txt',data:title+'\n\nЭто автономная интерактивная семейная книга.\nРаспакуйте архив полностью и откройте index.html в современном браузере.\nИнтернет и приложение Мамчкин & Папчкин для просмотра не требуются.\nФотографии, видео и аудио находятся в каталоге media.\nИсходные записи на устройстве не изменяются.\n'});
+  files.push(...assets,{name:'ПРОЧИТАЙТЕ.txt',data:title+'\n\nЭто автономная интерактивная семейная книга.\nРаспакуйте архив полностью и откройте index.html в современном браузере.\nИнтернет и приложение '+(window.MPI18n?.t('app.name')||'Мамчкин & Папчкин')+' для просмотра не требуются.\nФотографии, видео и аудио находятся в каталоге media.\nИсходные записи на устройстве не изменяются.\n'});
   const blob=zipStore(files);if(!blob.size)throw new Error('Не удалось создать ZIP-архив');return blob;
  }
 };
