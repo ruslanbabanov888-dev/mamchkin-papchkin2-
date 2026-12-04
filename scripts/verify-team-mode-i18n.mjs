@@ -11,7 +11,9 @@ const window = { MPI18n: {
   addMessages: (locale, values) => Object.assign(messages, values)
 }};
 runInNewContext(addon, { window, Object, Number });
-assert.equal(window.MPAddonI18n.teamCounts.c, 20);\nassert.equal(window.MPAddonI18n.teamCounts.k, 10);\nassert.equal(window.MPAddonI18n.teamCounts.r, 10);
+assert.equal(window.MPAddonI18n.teamCounts.c, 20);
+assert.equal(window.MPAddonI18n.teamCounts.k, 10);
+assert.equal(window.MPAddonI18n.teamCounts.r, 10);
 const original = ['Голос Босса', 'Исходное описание', 'Исходное условие', '30'];
 assert.equal(window.MPAddonI18n.localizeModeCard('team', 'c', 0, original), original, 'Russian mode must preserve the original card reference');
 language = 'en';
