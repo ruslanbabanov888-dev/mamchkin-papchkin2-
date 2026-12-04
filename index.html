@@ -369,10 +369,12 @@ function mpDownloadHelp(opts){
  card.appendChild(title);
  if(opts.message){const p=document.createElement('p');p.style.cssText='margin:0 0 12px';p.textContent=opts.message;card.appendChild(p)}
  if(opts.url&&opts.name){
-  const a=document.createElement('a');a.href=opts.url;a.download=opts.name;a.target='_blank';a.rel='noopener';a.textContent='⬇️ Открыть / скачать «'+opts.name+'»';
+  const a=document.createElement('a');a.href=opts.url;a.download=opts.name;
+  if(!opts.telegramMiniApp){a.target='_blank';a.rel='noopener'}
+  a.textContent=(opts.telegramMiniApp?'⬇️ Скачать файл «':'⬇️ Открыть / скачать «')+opts.name+'»';
   a.style.cssText='display:block;text-align:center;margin:10px 0;padding:12px;border-radius:12px;background:#c49a5c;color:#101a32;font-weight:700;text-decoration:none';
   card.appendChild(a);
-  const hint=document.createElement('p');hint.style.cssText='margin:0 0 12px;font-size:13px;color:#6b5a3a';hint.textContent='Если ничего не произошло — нажмите и удерживайте ссылку: должно появиться меню «Скачать ссылку» или «Открыть в браузере».';
+  const hint=document.createElement('p');hint.style.cssText='margin:0 0 12px;font-size:13px;color:#6b5a3a';hint.textContent=opts.telegramMiniApp?'Нажмите ссылку один раз. Если загрузка не началась — нажмите и удерживайте её и выберите «Скачать ссылку». Файл остаётся на устройстве.':'Если ничего не произошло — нажмите и удерживайте ссылку: должно появиться меню «Скачать ссылку» или «Открыть в браузере». ';
   card.appendChild(hint);
  }
  const diagWrap=document.createElement('details');diagWrap.style.cssText='margin-top:6px';
@@ -395,7 +397,7 @@ function mpDownloadHelp(opts){
 }
 addEventListener('mp-manual-download-ready',e=>{
  const d=e.detail||{};
- mpDownloadHelp({title:'Файл готов, но автоматическая передача не подтверждена',message:'Системное меню «Поделиться» недоступно, не ответило или было закрыто без выбора. Попробуйте ссылку ниже.',url:d.url,name:d.name,diagnostics:d.diagnostics});
+ mpDownloadHelp({title:'Файл готов, но автоматическая передача не подтверждена',message:d.telegramMiniApp?'Telegram не передаёт локальные файлы через системное меню. Нажмите ссылку скачивания ниже — файл не отправляется на сервер.':'Системное меню «Поделиться» недоступно или не подтвердило передачу. Попробуйте ссылку ниже.',url:d.url,name:d.name,diagnostics:d.diagnostics,telegramMiniApp:!!d.telegramMiniApp});
 });
 const log=(t,w,r)=>{S.hist.unshift({t,w,r,d:Date.now()});S.hist.length=Math.min(S.hist.length,500)};
 const left=d=>DATA[d].filter(c=>!S.dk[d].includes(c.number));
