@@ -355,7 +355,7 @@
   "card.tag.Игровое": "Game",
   "card.tag.Быт": "Household",
   "card.tag.Особое": "Special",
-  "game.timer.duration": "Time: {seconds}s · timer starts manually",
+  "game.timer.duration": " · Time: {seconds}s · timer starts manually",
   "game.hint.important.body": "The active player performs the challenge. Your baby's participation is always optional. Stop if your baby gets tired or upset—use “Skip without penalty”. You choose the result.",
   "game.hint.care.when": "A ticket is added to Tickets → Tasks. The default due date is set automatically and can be adjusted from 1 to 14 days.",
   "game.hint.care.when.points": "Immediately: one point goes to your partner. If you have no points, no debt is created. No ticket is added.",
@@ -366,7 +366,9 @@
   "game.hint.reward.apply.instant": "The points are added immediately, on top of the point earned for the successful challenge.",
   "game.hint.reward.apply.choice": "Two different rewards are shown. Choose one; the other goes back into the deck.",
   "game.hint.reward.apply.ticket": "A ticket is added under Tickets → Rewards. Agree on a time with your partner (within 1–14 days), then mark it as done.",
-  "game.card.difficulty": "Difficulty: {level}"
+  "game.card.difficulty": "Difficulty: {level}",
+  "game.mic.on": "Microphone on; audio is not recorded.",
+  "game.mic.off": "Microphone is off; choose the result manually."
 };
   Object.assign(messages.en, baseContentMessages);
 
@@ -454,7 +456,7 @@
     if (title === prefix + 'title') return card;
     const localized = { ...card, title, description: translate(prefix + 'description') };
     if (card.difficulty) localized.difficulty = translate('card.difficulty.' + card.difficulty);
-    if (card.tag) localized.tag = translate('card.tag.' + card.tag);
+    // Keep internal card tags unchanged: game rules compare their canonical Russian values.
     return localized;
   }
 
