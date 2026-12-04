@@ -31,6 +31,18 @@ function withTimeout(promise, ms, label) {
 function safeName(value, fallback = 'Семейная книга.zip') {
   return String(value || fallback).replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 100) || fallback;
 }
+
+function isTelegramMiniApp() {
+  try {
+    const webApp = window.Telegram?.WebApp;
+    if (!webApp) return false;
+    const platform = String(webApp.platform || '').toLowerCase();
+    const launchParams = String(window.location?.search || '') + '&' + String(window.location?.hash || '');
+    return (platform && platform !== 'unknown') || /(?:^|[?&#])tgWebApp(?:Platform|Version|Data)=/.test(launchParams);
+  } catch (_) {
+    return false;
+  }
+}
 async function toBase64(value) {
   const buffer = value instanceof Blob ? await value.arrayBuffer() : value instanceof ArrayBuffer ? value : ArrayBuffer.isView(value) ? value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength) : new TextEncoder().encode(String(value ?? '')).buffer;
   const source = new Uint8Array(buffer);
@@ -85,7 +97,9 @@ async function saveBlob(blob, fileName = 'Семейная книга.zip', mime
   }
   const name = safeName(fileName);
   const nativePlatform = Capacitor.isNativePlatform();
+  const telegramMiniApp = !nativePlatform && isTelegramMiniApp();
   logDiag('platform', nativePlatform ? 'native (Capacitor APK)' : 'web (браузер / WebView, не Capacitor native)');
+  if (telegramMiniApp) logDiag('telegram-mini-app', 'обнаружен Telegram WebApp; файл остаётся локальным, без загрузки на сервер');
   if (nativePlatform) {
     const cached = await writeBlobToCache(blob, name);
     logDiag('cache-write', cached.uri);
@@ -153,7 +167,7 @@ async function saveBlob(blob, fileName = 'Семейная книга.zip', mime
   // Browsers that implement the File System Access API (desktop Chrome/Edge;
   // not available in Android WebViews, including Telegram's) can show a real
   // native "Save As" dialog, which is more reliable than a synthetic link click.
-  if (typeof window.showSaveFilePicker === 'function') {
+  if (!telegramMiniApp && typeof window.showSaveFilePicker === 'function') {
     try {
       const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: name, accept: { [mimeType]: ['.' + (name.split('.').pop() || 'html')] } }] });
       const writable = await handle.createWritable();
@@ -165,6 +179,8 @@ async function saveBlob(blob, fileName = 'Семейная книга.zip', mime
       if (error?.name === 'AbortError') { logDiag('showSaveFilePicker:cancelled', ''); throw error; }
       logDiag('showSaveFilePicker:unavailable', error?.message || error);
     }
+  } else if (telegramMiniApp) {
+    logDiag('showSaveFilePicker', 'пропущен в Telegram Mini App: используем явную ссылку на локальный файл вместо диалога, который WebView может отменить');
   } else {
     logDiag('showSaveFilePicker', 'недоступен в этом окружении (ожидаемо для Android WebView)');
   }
