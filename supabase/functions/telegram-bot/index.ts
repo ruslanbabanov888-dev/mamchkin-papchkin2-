@@ -194,7 +194,7 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
     if (origin !== APP_ORIGIN) return new Response("Forbidden", { status: 403 });
-    return new Response("ok", { status: 204, headers: corsHeaders(origin) });
+    return new Response(null, { status: 204, headers: corsHeaders(origin) });
   }
   if (req.method === "GET") {
     return json({
