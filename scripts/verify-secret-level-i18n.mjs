@@ -25,7 +25,7 @@ assert.equal(reward[2], 'Five kisses, whenever both feel like it.');
 const care = window.MPAddonI18n.localizeModeCard('secret','k',0,['Любимый напиток','Описание','Срок']);
 assert.equal(care[0], 'Favourite Drink');
 assert.equal(care[2], 'Due by the end of the month.');
-assert.equal(window.MPAddonI18n.localizeModeCard('team','c',1,challenge), challenge, 'Secret Level translations must not affect Team Mode');
+assert.equal(window.MPAddonI18n.localizeModeCard('team','c',1,challenge)[0], 'Little Director', 'Team Mode must retain its own translation set');
 assert.ok(app.includes("const displayDeck=t=>tmDeck(k,t).map((card,i)=>window.MPAddonI18n?.localizeModeCard(k,t,i,card)||card)"));
 assert.ok(app.includes("displayDeck('c')") && app.includes("displayDeck(g.res.kind)"), 'Secret Level challenge and outcome cards must use display copies');
 console.log('Secret Level localization verification passed: 40 cards, consent-aware copy, source preservation and timer integrity.');
