@@ -8,7 +8,7 @@
     "prepare:web": "node scripts/prepare-web.mjs",
     "cap:add:android": "cap add android",
     "cap:sync": "npm run prepare:web && cap sync android",
-    "verify": "node scripts/verify-addon-i18n.mjs && node scripts/verify-team-mode-i18n.mjs && node scripts/verify-secret-level-i18n.mjs && node scripts/verify-memory-i18n.mjs && node scripts/verify-app.mjs && node scripts/verify-notes-storage.mjs && node scripts/verify-book-viewer.mjs && node scripts/verify-book-export.mjs && node scripts/verify-telegram-download.mjs && node scripts/verify-vip-passes.mjs && node scripts/verify-time-capsule.mjs && node scripts/verify-i18n.mjs",
+    "verify": "node scripts/verify-addon-i18n.mjs && node scripts/verify-team-mode-i18n.mjs && node scripts/verify-secret-level-i18n.mjs && node scripts/verify-memory-i18n.mjs && node scripts/verify-addon-ui-i18n.mjs && node scripts/verify-app.mjs && node scripts/verify-notes-storage.mjs && node scripts/verify-book-viewer.mjs && node scripts/verify-book-export.mjs && node scripts/verify-telegram-download.mjs && node scripts/verify-vip-passes.mjs && node scripts/verify-time-capsule.mjs && node scripts/verify-i18n.mjs",
     "verify:supabase": "node scripts/verify-supabase.mjs",
     "build:notes-storage": "node scripts/build-notes-storage.mjs",
     "build:printer": "node scripts/build-printer.mjs"
