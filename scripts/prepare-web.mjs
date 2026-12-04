@@ -7,6 +7,7 @@ const webDir = resolve(root, 'www');
 const files = [
   'index.html',
   'i18n.js',
+  'addon-i18n.js',
   'notes-storage.js',
   'printer.js',
   'book-export.js',
