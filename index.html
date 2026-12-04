@@ -1279,7 +1279,7 @@ mpMediaRefresh();
     }catch(e){
      console.error(e);
      const code=e?.message||'';
-     if(code==='file_too_large')toast(en?'This book is larger than 5 MB. Remove some large media and try again.':'Книга больше 5 МБ. Удалите часть крупных вложений и попробуйте снова.');
+     if(code==='file_too_large')toast(en?'This book is larger than 10 MB. Remove some large media and try again.':'Книга больше 10 МБ. Удалите часть крупных вложений и попробуйте снова.');
      else if(code==='telegram_auth_expired')toast(en?'Telegram session expired. Close and reopen the Mini App.':'Сессия Telegram устарела. Закройте и снова откройте приложение через бота.');
      else if(code==='telegram_unavailable')toast(en?'Open the app from the Telegram bot to use cloud backup.':'Откройте приложение через Telegram-бота, чтобы сохранить книгу в облако.');
      else toast(en?'Could not save the book to Telegram. Please try again.':'Не удалось сохранить книгу в Telegram. Попробуйте ещё раз.');
