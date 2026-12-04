@@ -45,8 +45,13 @@ jobs:
         run: npm run prepare:web
       - name: Build native notes storage adapter
         run: npm run build:notes-storage
-      - name: Add Android platform
-        run: npx cap add android
+      - name: Add Android platform when missing
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          else
+            echo "Android platform already exists; reusing the committed project."
+          fi
       - name: Configure Android microphone permissions
         run: node scripts/add-android-audio-permissions.mjs
       - name: Install Rose Gold app launcher icons
