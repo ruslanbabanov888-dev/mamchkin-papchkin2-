@@ -23,7 +23,8 @@ const OPTIONAL_FILES = [
   'notes-dreamer.webp',
   'notes-storage.js',
   'i18n.js',
-  'printer.js'
+  'printer.js',
+  'telegram-archive.js'
 ];
 
 const STATIC_DESTINATIONS = new Set([
