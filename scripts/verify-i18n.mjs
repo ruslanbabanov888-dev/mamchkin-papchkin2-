@@ -14,7 +14,9 @@ class TestCustomEvent {
 function boot(seed = {}) {
   const values = new Map(Object.entries(seed));
   const events = [];
+  const document = { documentElement: { lang: 'ru' } };
   const window = {
+    document,
     CustomEvent: TestCustomEvent,
     dispatchEvent(event) { events.push(event); },
     localStorage: {
@@ -23,17 +25,19 @@ function boot(seed = {}) {
     }
   };
   runInNewContext(source, { window, Object, String, Array });
-  return { api: window.MPI18n, values, events };
+  return { api: window.MPI18n, values, events, document };
 }
 
 const fresh = boot();
 assert.equal(fresh.api.getLanguage(), 'ru', 'Russian must be the first-run default');
+assert.equal(fresh.document.documentElement.lang, 'ru', 'The document language must match the saved locale');
 assert.equal(Array.from(fresh.api.getSupportedLanguages()).join(','), 'ru,en');
 assert.equal(fresh.api.t('language.title'), 'Язык приложения');
 assert.equal(fresh.api.t('missing.key'), 'missing.key', 'Unknown keys must remain visible for diagnostics');
 
 assert.equal(fresh.api.setLanguage('en'), true);
 assert.equal(fresh.api.getLanguage(), 'en');
+assert.equal(fresh.document.documentElement.lang, 'en', 'Changing language must update the document language');
 assert.equal(fresh.values.get('mp2_language_v1'), 'en', 'Language preference must use its own storage key');
 assert.equal(fresh.api.t('language.title'), 'App language');
 assert.equal(fresh.api.t('common.save'), 'Save');
@@ -52,6 +56,7 @@ assert.equal(fresh.api.getLanguage(), 'en');
 
 const restored = boot({ mp2_language_v1: 'en-US' });
 assert.equal(restored.api.getLanguage(), 'en', 'Stored locale tags must normalize to their base language');
+assert.equal(restored.document.documentElement.lang, 'en', 'The restored locale must set the document language');
 
 const fallback = boot({ mp2_language_v1: 'fr-FR' });
 assert.equal(fallback.api.getLanguage(), 'ru', 'Unsupported saved languages must fall back to Russian');
@@ -68,4 +73,4 @@ runInNewContext(source, { window: brokenStorage, Object, String, Array });
 assert.equal(brokenStorage.MPI18n.getLanguage(), 'ru');
 assert.equal(brokenStorage.MPI18n.setLanguage('en'), true, 'Language switching must remain usable without storage');
 
-console.log('Localization verification passed: Russian default, English selection, persistence, locale normalization, fallback and storage failure handling.');
+console.log('Localization verification passed: Russian default, English selection, persistence, document language, locale normalization, fallback and storage failure handling.');
