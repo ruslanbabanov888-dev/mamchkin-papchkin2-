@@ -18,7 +18,7 @@ assert.ok(html.includes('telegram-archive.js'), 'Telegram archive client must lo
 assert.ok(html.includes('MPTelegramArchive.save') && html.includes('MPTelegramArchive.openArchive'), 'Book toolbar must expose Telegram save and archive actions');
 assert.ok(prepare.includes("'telegram-archive.js'"), 'Android web build must package the Telegram archive client');
 assert.ok(serviceWorker.includes("'telegram-archive.js'"), 'Service worker must cache the Telegram archive client');
-assert.ok(privacy.includes('Необязательная резервная копия в Telegram') && privacy.includes('только после') && privacy.includes('не сохраняется в Supabase Storage'), 'Privacy policy must describe opt-in Telegram backup and transient Supabase relay');
+assert.ok(privacy.includes('Необязательная резервная копия в Telegram') && privacy.includes('Только после') && privacy.includes('не сохраняется в Supabase Storage'), 'Privacy policy must describe opt-in Telegram backup and transient Supabase relay');
 assert.ok(packageJson.scripts.verify.includes('verify-telegram-archive.mjs'), 'Full verification must run Telegram archive tests');
 assert.ok(edgeSource.includes('verifyTelegramInitData') && edgeSource.includes('sendDocument'), 'Backend must authenticate Telegram initData and send the document');
 assert.ok(edgeSource.includes('MAX_ARCHIVE_BYTES = 5 * 1024 * 1024') && edgeSource.includes('origin_not_allowed'), 'Backend must enforce the 5 MiB cap and strict origin check');
