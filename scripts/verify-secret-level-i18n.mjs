@@ -28,4 +28,36 @@ assert.equal(care[2], 'Due by the end of the month.');
 assert.equal(window.MPAddonI18n.localizeModeCard('team','c',1,challenge)[0], 'Little Director', 'Team Mode must retain its own translation set');
 assert.ok(app.includes("const displayDeck=t=>tmDeck(k,t).map((card,i)=>window.MPAddonI18n?.localizeModeCard(k,t,i,card)||card)"));
 assert.ok(app.includes("displayDeck('c')") && app.includes("displayDeck(g.res.kind)"), 'Secret Level challenge and outcome cards must use display copies');
+
+const secretStart=app.indexOf('function renderSecretCards(){');
+const secretEnd=app.indexOf('\n tmRender=function',secretStart);
+assert.ok(secretStart>=0&&secretEnd>secretStart,'Active Secret Club VIP renderer must exist');
+const secretRenderer=app.slice(secretStart,secretEnd).trim();
+for(const label of ["t('Закрытый клуб','Private Club')","t('VIP-АБОНЕМЕНТ','VIP PASS')","t('Скачать карточку','Download pass')","t('Поделиться карточкой','Share pass')","t('Награды Секретного уровня','Secret Level rewards')","t('Карты заботы','Care cards')"]) {
+  assert.ok(secretRenderer.includes(label),'Secret Club UI is missing a localized label: '+label);
+}
+assert.ok(secretRenderer.includes("localizeModeCard('secret',type,index,source)"),'Saved Secret Level rewards and Care cards must use the existing translation overlay');
+assert.ok(secretRenderer.includes("SC_R.findIndex(row=>row[0]===v.title)"),'Existing VIP passes must resolve preset reward translations without rewriting custom user text');
+assert.ok(secretRenderer.includes("v.customTitle||translated[0]")&&secretRenderer.includes("v.customText||translated[1]"),'Custom reward titles and descriptions must remain verbatim');
+const context={window,MPI18n:{getLanguage:()=>language,t:key=>key==='app.name'?'Mamchkin & Papchkin':key},SC:{rewards:[{i:0,status:'Получена'}],care:[{i:0,status:'Активна'}]},SC_R:[['Абонемент на поцелуи','Попроси 5 поцелуев','5 поцелуев']],SC_K:[['Любимый напиток','Купи запас любимого напитка','Срок до конца месяца']],tmPane:'cards',E:value=>String(value),tmMarkReward(){},tmMarkCare(){},tmEditCouponDates(){},go(){},MPVipUI:{download(){},share(){},downloadReward(){},shareReward(){}}};
+context.window.MPVipPasses={list:()=>[{id:'test-pass',title:'Абонемент на поцелуи',description:'Попроси 5 поцелуев',receivedAt:Date.now()-1000,startsAt:Date.now()-1000,expiresAt:Date.now()+86400000,usageLimit:1,usedCount:0,owner:'Mum'}]};
+const renderSecret=runInNewContext('('+secretRenderer+')',context);
+const englishClub=renderSecret();
+assert.ok(!/[А-Яа-яЁё]/.test(englishClub),'English Secret Club VIP screen must not contain Russian UI or preset card text');
+for(const label of ['Private Club','VIP PASS','Kiss Pass','Favourite Drink','Download pass','Share pass','Secret Level rewards','Care cards']) assert.ok(englishClub.includes(label),'English Secret Club screen is missing: '+label);
+language='ru';
+const russianClub=renderSecret();
+assert.ok(russianClub.includes('Закрытый клуб')&&russianClub.includes('VIP-АБОНЕМЕНТ')&&russianClub.includes('Абонемент на поцелуи'),'Russian Secret Club must preserve Russian labels and preset content');
+language='en';
+context.SC.rewards=[{i:0,status:'Получена',customTitle:'Моя личная награда',customText:'Мой личный текст'}];
+const personalClub=renderSecret();
+assert.ok(personalClub.includes('Моя личная награда')&&personalClub.includes('Мой личный текст'),'User-authored VIP reward text must remain unchanged');
+const vipStart=app.indexOf('function passSvg(v){'),vipEnd=app.indexOf('\n async function passPng',vipStart);
+assert.ok(vipStart>=0&&vipEnd>vipStart,'VIP card image generator must exist');
+const vipSvg=runInNewContext('('+app.slice(vipStart,vipEnd).trim()+')',{MPI18n:{getLanguage:()=>language},SC_R:[],addCalendarMonth:start=>start+86400000,svgTextBlock:value=>String(value),fmtVipDate:value=>new Date(value).toLocaleDateString('en-US'),xmlSafe:value=>String(value)});
+const englishPass=vipSvg({title:'A private reward',description:'A reward description',receivedAt:Date.now(),startsAt:Date.now(),expiresAt:Date.now()+86400000,usageLimit:1,usedCount:0,owner:'Mum',recipient:'Dad'});
+assert.ok(!/[А-Яа-яЁё]/.test(englishPass),'English VIP pass artwork must not contain Russian labels');
+for(const label of ['MAMCHKIN &amp; PAPCHKIN','VIP PASS','VALID FROM','OWNER:','FOR:']) assert.ok(englishPass.includes(label),'English VIP pass artwork is missing: '+label);
+language='ru';
+
 console.log('Secret Level localization verification passed: 40 cards, consent-aware copy, source preservation and timer integrity.');
