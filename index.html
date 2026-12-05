@@ -1381,7 +1381,8 @@ mpMediaRefresh();
  function svgTextBlock(value,y,maxChars,maxLines,size,color){const lines=svgLines(value,maxChars,maxLines);return '<text x="450" y="'+y+'" text-anchor="middle" fill="'+color+'" font-size="'+size+'" font-family="Georgia,serif">'+lines.map((line,i)=>'<tspan x="450" dy="'+(i?size*1.35:0)+'">'+xmlSafe(line)+'</tspan>').join('')+'</text>'}
  function passSvg(v){
   const en=MPI18n?.getLanguage()==='en',t=(ru,english)=>en?english:ru;
-  let title=v.title||v.customTitle||SC_R[v.i]?.[0]||t('VIP-привилегия','VIP privilege'),desc=v.description||v.customText||SC_R[v.i]?.[1]||'';\n  if(en){const index=SC_R.findIndex(row=>row[0]===title);if(index>=0){const translated=window.MPAddonI18n?.localizeModeCard('secret','r',index,SC_R[index]);if(translated){title=translated[0];if(desc===SC_R[index][1])desc=translated[1]}}}
+  let title=v.title||v.customTitle||SC_R[v.i]?.[0]||t('VIP-привилегия','VIP privilege'),desc=v.description||v.customText||SC_R[v.i]?.[1]||'';
+  if(en){const index=SC_R.findIndex(row=>row[0]===title);if(index>=0){const translated=window.MPAddonI18n?.localizeModeCard('secret','r',index,SC_R[index]);if(translated){title=translated[0];if(desc===SC_R[index][1])desc=translated[1]}}}
   const start=Number(v.startsAt||v.receivedAt||v.id)||Date.now(),end=Number(v.expiresAt||v.expires)||addCalendarMonth(start);
   const limit=Math.max(1,Number(v.usageLimit)||1),used=Math.min(limit,Math.max(0,Number(v.usedCount)||((v.status==='Использован')?1:0)));
   const state=Date.now()>end&&used<limit?t('СРОК ИСТЁК','EXPIRED'):used>=limit?t('ИСПОЛЬЗОВАН','USED'):used?t('ИСПОЛЬЗОВАН ЧАСТИЧНО','PARTIALLY USED'):t('АКТИВЕН','ACTIVE');
