@@ -30,7 +30,7 @@ const secretMode=html.slice(html.indexOf("function tmRender(k)"),html.indexOf("f
 assert.ok(secretMode.includes('Кто выполняет испытание?') && !secretMode.includes('Игрок 1</label>') && !secretMode.includes('Игрок 2</label>'), 'Secret level must select the participant directly without player 1/player 2 setup');
 assert.ok(html.includes('function tmEditCouponDates(i)') && html.includes('Изменить даты') && html.includes('ДЕЙСТВУЕТ С '), 'Secret-level VIP coupons must allow separate start and end dates');
 assert.ok(html.includes('function tmDateValue(value,end)') && html.includes('expires<startsAt'), 'VIP coupon dates must validate that the end is not before the start');
-assert.ok(bookViewer.includes("const coverHeading=isNotes?'КНИГА")&&bookViewer.includes("title==='Маленькая большая история'"),'Notes and memory books must have independent dynamic cover titles');
+assert.ok(bookViewer.includes("const coverHeading=isNotes?tr('КНИГА")&&bookViewer.includes("title==='Our Little Big Story'")&&bookViewer.includes('FAMILY BOOK'),'Notes and memory books must have independent localized cover titles');
 assert.ok(bookViewer.includes('summary:n.textContent'),'Contents search must index entry text, not only titles');
 assert.ok(bookViewer.includes("p.date+' — '")&&bookViewer.includes('max-height:120px')&&bookViewer.includes('.paper figure.memory-media img'),'Notes contents must include dates in titles and photos must fit within the page');
 assert.ok(html.includes('max-width:min(360px,100%)!important')&&html.includes('max-height:300px!important'),'Notes photos must have hard inline size limits for Android WebView');

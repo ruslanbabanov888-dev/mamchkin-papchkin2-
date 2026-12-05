@@ -18,6 +18,6 @@ assert.equal(original[0], 'До появления Босса', 'Russian story s
 assert.equal(window.MPAddonI18n.localizeMemoryTheme(0, 'Наша история'), 'Our Story');
 assert.equal(window.MPAddonI18n.localizeMemoryTheme(9, 'История, которую мы расскажем'), 'A Story We’ll Tell');
 assert.ok(app.includes('const story=i=>window.MPAddonI18n?.localizeMemory(i,MC[i-1])||MC[i-1]'));
-assert.ok(app.includes("en?'FAMILY ARCHIVE':'СЕМЕЙНЫЙ АРХИВ'"));
-assert.ok(app.includes("en?'Completed':'Выполнено'"));
+assert.ok(app.includes("t('СЕМЕЙНЫЙ АРХИВ','FAMILY ARCHIVE')"));
+assert.ok(app.includes("t('Выполнено','Completed')"));
 console.log('Family Archive localization verification passed: all 40 stories, 10 themes, Russian source preservation and English UI.');
