@@ -28,7 +28,7 @@ assert.ok(html.includes('vipPassesHtml()') && html.includes("'VIP-абонеме
 assert.ok(html.includes('respondUse') && html.includes('respondTransfer'), 'VIP use and transfer must require recipient confirmation');
 assert.ok(html.includes('Награды Секретного уровня'), 'Secret Level regular reward cards must remain separate from VIP passes');
 assert.ok(prepare.includes("'vip-passes.js'"), 'Android WebView preparation must package the VIP ledger module');
-const releaseWorkflow = await read('../.github/workflows/android-release-rustore.yml');
+const releaseWorkflow = await read('../.github/workflows/android-release.yml');
 const verifyWorkflow = await read('../.github/workflows/verify.yml');
 assert.ok(releaseWorkflow.includes('add-android-document-saver.mjs'), 'Android release must install the system document picker bridge');
 assert.ok(verifyWorkflow.includes('configure-debug-app-id.mjs'), 'Debug test APK must use a separate package ID to avoid replacing user release data');
