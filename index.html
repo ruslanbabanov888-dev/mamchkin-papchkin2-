@@ -608,7 +608,7 @@ function vipPassesHtml(){
  const api=window.MPVipPasses,player=S.n[tw];
  if(!api)return '<p class="mu">VIP-абонементы загружаются…</p>';
  const passes=api.list().filter(p=>p.owner===player||p.recipient===player||(p.pendingTransfer&&p.pendingTransfer.to===player));
- if(!passes.length)return '<p class="mu">Пока нет полученных VIP-абонементов. Победа в испытании принесёт отдельную VIP-награду.</p>';
+ if(!passes.length)return '<p class="mu">'+(MPI18n.getLanguage()==='en'?'No VIP passes yet. Win a challenge to earn one.':'Пока нет полученных VIP-абонементов. Победа в испытании принесёт отдельную VIP-награду.')+'</p>';
  return passes.map(p=>{
   const expired=Date.now()>p.expiresAt&&p.usedCount<p.usageLimit,scheduled=Date.now()<Number(p.startsAt||p.receivedAt||0),complete=p.usedCount>=p.usageLimit;
   const state=complete?'Использован':expired?'Истёк':scheduled?'Ожидает начала действия':p.usedCount?'Использован частично':'Не использован';
@@ -635,8 +635,8 @@ window.MPVipUI={
 };
 function tv(){
  const own=S.tk.filter(t=>t.w==tw&&(tcat==0?dkey(t.c)=='k':dkey(t.c)=='r')).reverse(),od=own.filter(t=>t.s=='a'&&Date.now()>t.got+t.days*DAY);
- let b=tcat==3?vipPassesHtml():tcat==2?S.ab.filter(a=>a.w==tw).map(a=>'<div class="p"><b>🛡️ '+E(card(a.c).title)+'</b> <span class="tg">'+(a.ok?'Доступна: 1':'Использована')+'</span><p class="mu">'+E(card(a.c).description)+'</p>'+(a.ok?'<button class="b" onclick="A.ab('+a.id+')">Использовать</button>':'')+'</div>').join('')||'<p class="mu">Способностей пока нет.</p>':(od.length?'<h2 style="color:#c0564a">Требуют внимания</h2>'+od.map(tc).join('')+'<h2>Все</h2>':'')+(own.map(tc).join('')||'<p class="mu">Билетов пока нет. Сыграйте раунд!</p>');
- return '<h2>Билеты</h2><div class="tabs">'+[0,1].map(i=>'<button class="'+(tw==i?'on':'')+'" onclick="tw='+i+';go()">'+E(S.n[i])+'</button>').join('')+'</div><div class="tabs">'+['Задания','Награды','Особые способности','VIP-абонементы'].map((n,i)=>'<button class="'+(tcat==i?'on':'')+'" onclick="tcat='+i+';go()">'+n+'</button>').join('')+'</div>'+b;
+ let b=tcat==3?vipPassesHtml():tcat==2?S.ab.filter(a=>a.w==tw).map(a=>'<div class="p"><b>🛡️ '+E(card(a.c).title)+'</b> <span class="tg">'+(a.ok?'Доступна: 1':'Использована')+'</span><p class="mu">'+E(card(a.c).description)+'</p>'+(a.ok?'<button class="b" onclick="A.ab('+a.id+')">Использовать</button>':'')+'</div>').join('')||'<p class="mu">Способностей пока нет.</p>':(od.length?'<h2 style="color:#c0564a">Требуют внимания</h2>'+od.map(tc).join('')+'<h2>Все</h2>':'')+(own.map(tc).join('')||'<p class="mu">'+(en?'No passes yet. Play a round!':'Билетов пока нет. Сыграйте раунд!')+'</p>');
+ return '<h2>'+(en?'Passes':'Билеты')+'</h2><div class="tabs">'+[0,1].map(i=>'<button class="'+(tw==i?'on':'')+'" onclick="tw='+i+';go()">'+E(en?(i===0?'Mamchkin':'Papchkin'):S.n[i])+'</button>').join('')+'</div><div class="tabs">'+[L('Задания','Tasks'),L('Награды','Rewards'),L('Особые способности','Special Abilities'),L('VIP-абонементы','VIP Passes')].map((n,i)=>'<button class="'+(tcat==i?'on':'')+'" onclick="tcat='+i+';go()">'+n+'</button>').join('')+'</div>'+b;
 }
 const iv=()=>{
  const en=MPI18n.getLanguage()==='en';
@@ -998,7 +998,7 @@ addEventListener('pagehide',()=>{mstop();if(AU.audio){AU.audio.pause();AU.audio=
   reloadSavedState();
   go();
   if(!S.ob)M(`<h2>Добро пожаловать</h2><p>Успех приносит очко и награду, неудача — карту заботы. Билеты хранят награды и задания, откуп и способности помогают договориться. Комфорт малыша всегда важнее игры.</p><button class="b" onclick="S.ob=1;save();M()">Начать</button><button class="b s" onclick="S.ob=1;save();M()">Пропустить</button>`);
-  else if(S.g?.on&&S.g.c)M(`<h2>🦁 Босс вернулся!</h2><p>Мы сохранили твою игру. Продолжаем с того места, где остановились?</p><button class="b" onclick="AU.go=1;M();tab='game';go()">Продолжить игру</button><button class="b s" onclick="M()">${MPI18n.t('game.home')}</button>`);
+  else if(S.g?.on&&S.g.c){const en=MPI18n.getLanguage()==='en';M(`<h2>🦁 ${en?'The Boss is back!':'Босс вернулся!'}</h2><p>${en?'Your game was saved. Would you like to continue where you left off?':'Мы сохранили твою игру. Продолжаем с того места, где остановились?'}</p><button class="b" onclick="AU.go=1;M();tab='game';go()">${en?'Continue game':'Продолжить игру'}</button><button class="b s" onclick="M()">${MPI18n.t('game.home')}</button>`);
 })();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventListener('load',async()=>{const nativeApp=!!(window.Capacitor?.isNativePlatform?.()||/Capacitor/i.test(navigator.userAgent));if(nativeApp){try{const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.filter(r=>new URL(r.scope).origin===location.origin).map(r=>r.unregister()));if('caches'in window){const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('mamchkin-papchkin-')).map(k=>caches.delete(k)))}}catch(e){console.warn('Native service-worker cleanup skipped',e)}return}navigator.serviceWorker.register('sw.js').catch(e=>console.warn('PWA service-worker registration failed',e));try{if(!sessionStorage.getItem('mp_sw_reloaded'))navigator.serviceWorker.addEventListener('controllerchange',()=>{sessionStorage.setItem('mp_sw_reloaded','1');location.reload()})}catch(e){}});
 loadSharedBaseContent();
