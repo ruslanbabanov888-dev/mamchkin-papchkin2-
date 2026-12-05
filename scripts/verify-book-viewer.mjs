@@ -34,7 +34,7 @@ assert.ok(bookViewer.includes("const coverHeading=isNotes?tr('КНИГА")&&book
 assert.ok(bookViewer.includes('summary:n.textContent'),'Contents search must index entry text, not only titles');
 assert.ok(bookViewer.includes("p.date+' — '")&&bookViewer.includes('max-height:120px')&&bookViewer.includes('.paper figure.memory-media img'),'Notes contents must include dates in titles and photos must fit within the page');
 assert.ok(html.includes('max-width:min(360px,100%)!important')&&html.includes('max-height:300px!important'),'Notes photos must have hard inline size limits for Android WebView');
-assert.ok(html.includes('tmEditCouponDates')&&html.includes("ДЕЙСТВУЕТ С '+D(startsAt)+' ПО '+D(expires)"),'Secret Level VIP coupon dates must be editable and show a real date range');
+assert.ok(html.includes('tmEditCouponDates')&&html.includes("t('ДЕЙСТВУЕТ С','VALID FROM')")&&html.includes("t('ПО','TO')"),'Secret Level VIP coupon dates must be editable and localized in both languages');
 assert.ok(html.includes('Кто выполняет испытание?')&&!html.includes('Два игрока</h2>')&&!html.includes('scname'),'Secret Level must use the shared active-player choice instead of player-name setup');
 assert.ok(html.includes('function svgTextBlock')&&!html.includes('<foreignObject')&&html.includes('vip-pass-custom'),'Premium VIP cards must use Android-safe pure SVG and editable coupon cards');
 assert.ok(html.includes('window.MPPrinter?.printHtml'),'PDF export must use the native printer bridge');
