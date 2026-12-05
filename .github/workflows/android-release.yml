@@ -1,4 +1,4 @@
-name: Android release APK (RuStore)
+name: Android release APK
 
 on:
   push:
@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version (for example 1.0.7)
+        description: Stable release version (for example 1.0.8)
         required: true
-        default: 1.0.7
+        default: 1.0.8
         type: string
 
 permissions:
@@ -63,7 +63,7 @@ jobs:
           test -s "$RUNNER_TEMP/mamchkin-release.jks"
       - name: Configure release signing
         env:
-          APP_VERSION_NAME: ${{ inputs.version || '1.0.7' }}
+          APP_VERSION_NAME: ${{ inputs.version || '1.0.8' }}
           APP_VERSION_CODE: ${{ github.run_number }}
         run: node scripts/configure-android-release-signing.mjs
       - name: Build signed release APK
@@ -86,40 +86,39 @@ jobs:
           "$APKSIGNER" verify --verbose android/app/build/outputs/apk/release/app-release.apk
       - name: Prepare release files
         env:
-          VERSION: ${{ inputs.version || '1.0.7' }}
+          VERSION: ${{ inputs.version || '1.0.8' }}
         run: |
           set -euo pipefail
           mkdir -p release
           cp android/app/build/outputs/apk/release/app-release.apk "release/Mamchkin-Papchkin-${VERSION}.apk"
-          sha256sum "release/Mamchkin-Papchkin-${VERSION}.apk" > release/SHA256SUMS.txt
+          cp android/app/build/outputs/apk/release/app-release.apk "release/Mamchkin-Papchkin-Android.apk"
+          sha256sum "release/Mamchkin-Papchkin-${VERSION}.apk" "release/Mamchkin-Papchkin-Android.apk" > release/SHA256SUMS.txt
       - name: Upload signed release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mamchkin-papchkin-rustore-release-apk
+          name: mamchkin-papchkin-android-release-apk
           path: |
-            release/Mamchkin-Papchkin-${{ inputs.version || '1.0.7' }}.apk
+            release/Mamchkin-Papchkin-${{ inputs.version || '1.0.8' }}.apk
+            release/Mamchkin-Papchkin-Android.apk
             release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ inputs.version || '1.0.7' }}
-          name: Мамчкин & Папчкин v${{ inputs.version || '1.0.7' }}
+          tag_name: v${{ inputs.version || '1.0.8' }}
+          name: Мамчкин & Папчкин v${{ inputs.version || '1.0.8' }}
           generate_release_notes: true
           body: |
-            ## Что вошло в релиз
+            ## Android release
 
-            - Книга памяти: фотографии снова отображаются крупно, с сохранением пропорций и в пределах страницы. Книга заметок: фотографии имеют средний размер (до 360 × 300 px), целиком помещаются на странице и не обрезаются — в просмотре и скачиваемом HTML.
-            - Режим сохранения: закрытый конверт с круглой восковой печатью «Опечатано» / «Введите пароль»; нажатие на печать открывает соответствующее письмо, новые письма по умолчанию защищены паролем.
-            - Секретный уровень: перед каждым испытанием выбирается исполнитель — Мамчкин или Папчкин; нет отдельного переключения ходов «Игрок 1 / Игрок 2».
-            - VIP-абонементы: независимое редактирование даты начала и окончания, а также лимита использований; купоны по умолчанию получают полноценный календарный период, а не один день. Абонемент нельзя использовать до даты начала или после даты окончания.
-            - Книга памяти и книга заметок остаются отдельными интерактивными книгами; личные записи и медиа хранятся локально на устройстве.
-            - Все изменения включены в основную ветку main.
-
-            APK собран как Release и проверен Android apksigner. Перед распространением рекомендуется проверить установку и обновление на целевом устройстве.
+            - Signed Android APK, verified with Android apksigner.
+            - Download the versioned APK or the stable `Mamchkin-Papchkin-Android.apk` link.
+            - Personal notes, photos, videos and audio remain stored locally on the device.
+            - Check installation and update behavior on a real Android device before wider distribution.
           files: |
-            release/Mamchkin-Papchkin-${{ inputs.version || '1.0.7' }}.apk
+            release/Mamchkin-Papchkin-${{ inputs.version || '1.0.8' }}.apk
+            release/Mamchkin-Papchkin-Android.apk
             release/SHA256SUMS.txt
       - name: Remove temporary signing key
         if: always()
