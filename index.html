@@ -84,6 +84,7 @@ header .em{width:34px;height:34px;filter:drop-shadow(0 2px 5px #0008)}
 .tabletop-continue{position:relative;display:block;width:100%;margin:9px 0 0;padding:11px 12px;border:1px solid #e6c47c;border-radius:99px;background:linear-gradient(#d8b06a,#a87530);color:#1e1a13;font-weight:800;font-size:14px;box-shadow:0 3px 0 #785323,inset 0 1px #fff8}
 .tabletop-continue:active{transform:translateY(2px);box-shadow:0 1px 0 #785323}
 .tabletop-foot{font-size:10px;color:#786b59;text-align:center;margin-top:9px}
+.android-download-card{margin:14px auto 22px;max-width:560px;text-align:center;padding:0 12px}.android-download-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;padding:15px 18px;border:1px solid #d5aa68;border-radius:14px;background:linear-gradient(135deg,#d9b477,#bd8d4e);color:#101a32;text-decoration:none;font-weight:800;font-size:16px;box-shadow:0 5px 18px #0002}.android-download-button:active{transform:translateY(1px)}.android-download-note{margin-top:7px;color:var(--muted,#a9a7a1);font-size:12px}
 .mode-heading{position:relative;display:flex;align-items:center;gap:10px;justify-content:center;margin:20px 0 12px;color:#efd8a9;font:700 25px 'Cormorant Garamond',Georgia,serif;text-align:center}
 .mode-heading:before,.mode-heading:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#c39450)}
 .mode-heading:after{transform:scaleX(-1)}
@@ -581,6 +582,7 @@ return `<section class="home-shell">
 </div>
 </div>
 <div class="tabletop-foot">${MPI18n.t('home.progressSaved')}</div>
+<div class="android-download-card"><a class="android-download-button" href="https://github.com/ruslanbabanov888-dev/mamchkin-papchkin2-/releases/latest/download/Mamchkin-Papchkin-Android.apk" rel="noopener"><span aria-hidden="true">⬇</span> ${MPI18n.getLanguage()==='en'?'Download Android app':'Скачать Android-приложение'}</a><div class="android-download-note">${MPI18n.getLanguage()==='en'?'Official stable Android release · APK':'Официальная стабильная версия для Android · APK'}</div></div>
 </section>
 <section class="notes-home-card" onclick="tab='notes';go()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab='notes';go()}">
 <div class="notes-home-art"><img src="notes-calm.webp" alt="Спокойный львёнок"></div>
