@@ -40,7 +40,7 @@ assert.ok(secretRenderer.includes("localizeModeCard('secret',type,index,source)"
 assert.ok(secretRenderer.includes("SC_R.findIndex(row=>row[0]===v.title)"),'Existing VIP passes must resolve preset reward translations without rewriting custom user text');
 assert.ok(secretRenderer.includes("v.customTitle||translated[0]")&&secretRenderer.includes("v.customText||translated[1]"),'Custom reward titles and descriptions must remain verbatim');
 const context={window,MPI18n:{getLanguage:()=>language,t:key=>key==='app.name'?'Mamchkin & Papchkin':key},SC:{rewards:[{i:0,status:'Получена'}],care:[{i:0,status:'Активна'}]},SC_R:[['Абонемент на поцелуи','Попроси 5 поцелуев','5 поцелуев']],SC_K:[['Любимый напиток','Купи запас любимого напитка','Срок до конца месяца']],tmPane:'cards',E:value=>String(value),tmMarkReward(){},tmMarkCare(){},tmEditCouponDates(){},go(){},MPVipUI:{download(){},share(){},downloadReward(){},shareReward(){}}};
-context.window.MPVipPasses={list:()=>[{id:'test-pass',title:'Абонемент на поцелуи',description:'Попроси 5 поцелуев',receivedAt:Date.now()-1000,startsAt:Date.now()-1000,expiresAt:Date.now()+86400000,usageLimit:1,usedCount:0,owner:'Mum'}]};
+context.window.MPVipPasses={monthEndFrom:start=>start+30*86400000,list:()=>[{id:'test-pass',title:'Абонемент на поцелуи',description:'Попроси 5 поцелуев',receivedAt:Date.now()-1000,startsAt:Date.now()-1000,expiresAt:Date.now()+86400000,usageLimit:1,usedCount:0,owner:'Mum'}]};
 const renderSecret=runInNewContext('('+secretRenderer+')',context);
 const englishClub=renderSecret();
 assert.ok(!/[А-Яа-яЁё]/.test(englishClub),'English Secret Club VIP screen must not contain Russian UI or preset card text');
