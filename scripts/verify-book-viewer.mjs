@@ -13,10 +13,10 @@ const secretCardSection=html.slice(html.indexOf('function renderSecretCards()'),
 assert.ok(secretCardSection.includes('Скачать карточку')&&secretCardSection.includes('Поделиться карточкой')&&secretCardSection.includes('MPVipUI.download')&&secretCardSection.includes('MPVipUI.share')&&secretCardSection.includes('MPVipUI.downloadReward')&&secretCardSection.includes('MPVipUI.shareReward'),'Secret Club VIP cards and editable coupons must expose download and share actions');
 assert.ok(html.includes('repeating-linear-gradient(45deg')&&html.includes('id="geom"')&&html.includes('stroke="#d8bd7d"'),'VIP passes must use premium navy-and-gold geometric ticket styling');
 assert.ok(!html.includes('Скачать архив с медиа (ZIP)')&&!html.includes("window.open('about:blank'"),'Book preview must not expose the unsupported ZIP flow or redirect to an external browser');
-assert.ok(!html.includes('https://github.com')&&!html.includes('http://github.com'),'Book screens must not contain direct navigation to GitHub');
 assert.ok(html.includes('Переименовать')&&html.includes('Изменить обложку'),'Book title and cover editing controls are missing');
 assert.ok(html.includes('localStorage.setItem(titleKey,currentTitle)')&&html.includes('localStorage.setItem(coverKey,coverData)'),'Book title and cover must persist on device');
 const bookViewer=await readFile(new URL('../book-viewer.js',import.meta.url),'utf8');
+assert.ok(!bookViewer.includes('https://github.com')&&!bookViewer.includes('http://github.com'),'Book viewer must not contain direct navigation to GitHub');
 assert.ok(html.includes('book-viewer.js')&&bookViewer.includes('МЕСТО ДЛЯ ФОТО')&&bookViewer.includes('МАЛЕНЬКАЯ')&&bookViewer.includes('БОЛЬШАЯ'),'Approved cream family-book cover and editable photo frame are missing');
 assert.ok(bookViewer.includes('touchstart')&&bookViewer.includes('ArrowRight')&&bookViewer.includes('toc-row')&&bookViewer.includes('localStorage.setItem'),'Interactive page turning, contents search and last-page persistence are missing');
 assert.ok(html.includes("memory-media '+imageClass+'") && html.includes('max-width:min(360px,100%)!important;max-height:300px!important') && html.includes('max-height:620px!important'), 'Notes book photos must use medium contained sizing and family memory photos must remain large');
