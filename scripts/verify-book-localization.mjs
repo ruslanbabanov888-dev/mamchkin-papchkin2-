@@ -73,7 +73,7 @@ for (const label of ['lang="en"', 'FAMILY BOOK', 'Contents', 'Cover', 'Back', 'N
   assert.ok(family.includes(label), 'English family book viewer is missing: ' + label);
 }
 const notes = window.MPBookViewer.decorate('<html><head><title>Our Family Notes Book</title></head><body><section class="index"></section></body></html>', { title: 'Our Family Notes Book' });
-const notesScript = /<script>([\\s\\S]*?)<\\/script>/.exec(notes)?.[1];
+const notesScript = /<script>([\s\S]*?)<\/script>/.exec(notes)?.[1];
 assert.ok(notesScript, 'Notes book viewer must include its page-turning script');
 new Script(notesScript);
 for (const label of ['NOTES BOOK', 'Contents', 'Find an entry…', 'Bookmarks', 'Favourites']) {
