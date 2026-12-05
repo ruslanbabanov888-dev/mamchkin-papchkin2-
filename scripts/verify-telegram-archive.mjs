@@ -15,7 +15,7 @@ const privacy = await read('../privacy.html');
 const packageJson = JSON.parse(await read('../package.json'));
 
 assert.ok(html.includes('telegram-archive.js'), 'Telegram archive client must load before app UI');
-assert.ok(html.includes('MPTelegramArchive.save') && html.includes('MPTelegramArchive.openArchive'), 'Book toolbar must expose Telegram save and archive actions');
+assert.ok(!html.includes('MPTelegramArchive.save') && !html.includes('MPTelegramArchive.openArchive'), 'Book viewer must expose download only while Telegram sharing/archive is paused');
 assert.ok(prepare.includes("'telegram-archive.js'"), 'Android web build must package the Telegram archive client');
 assert.ok(serviceWorker.includes("'telegram-archive.js'"), 'Service worker must cache the Telegram archive client');
 assert.ok(privacy.includes('Telegram Mini Apps') && !privacy.includes('VK Mini Apps'), 'Privacy policy must describe the current Telegram platform');
