@@ -397,7 +397,7 @@ function mpDownloadHelp(opts){
 }
 addEventListener('mp-manual-download-ready',e=>{
  const d=e.detail||{};
- mpDownloadHelp({title:'Файл готов, но автоматическая передача не подтверждена',message:d.telegramMiniApp?'Telegram не передаёт локальные файлы через системное меню. Нажмите ссылку скачивания ниже — файл не отправляется на сервер.':'Системное меню «Поделиться» недоступно или не подтвердило передачу. Попробуйте ссылку ниже.',url:d.url,name:d.name,diagnostics:d.diagnostics,telegramMiniApp:!!d.telegramMiniApp});
+ mpDownloadHelp({title:'Скачивание не подтверждено',message:d.telegramMiniApp?'Telegram WebView не подтвердил автоматическое скачивание. Попробуйте открыть ссылку ниже вручную. Файл остаётся на устройстве.':'Браузер не подтвердил автоматическое сохранение. Попробуйте открыть ссылку ниже вручную.',url:d.url,name:d.name,diagnostics:d.diagnostics,telegramMiniApp:!!d.telegramMiniApp});
 });
 const log=(t,w,r)=>{S.hist.unshift({t,w,r,d:Date.now()});S.hist.length=Math.min(S.hist.length,500)};
 const left=d=>DATA[d].filter(c=>!S.dk[d].includes(c.number));
@@ -1262,7 +1262,7 @@ mpMediaRefresh();
   });
   bar.append(makeButton('Изменить обложку',()=>coverPicker.click()));
   bar.append(coverPicker);
-  bar.append(makeButton('Скачать книгу для открытия (HTML)',async()=>{
+  bar.append(makeButton('Скачать книгу (HTML)',async()=>{
    const safeName=(currentTitle||'Маленькая-большая-история').replace(/[^а-яёa-z0-9._-]+/gi,'-').slice(0,80)+'.html';
    try{
     const standalone=await window.MPBookExport.createStandaloneHtml(renderDoc());
@@ -1271,34 +1271,6 @@ mpMediaRefresh();
     else if(result?.saved)toast('Книга передана для сохранения');
    }catch(e){console.error(e);toast('Не удалось сохранить книгу HTML.');mpDownloadHelp({title:'Не удалось сохранить семейную книгу',message:'При подготовке файла произошла ошибка.',diagnostics:(window.MPPrinter?.getDiagnosticsText?.()||'')+'\n\nОшибка: '+(e?.message||e)})}
   }));
-  if(window.MPTelegramArchive?.isAvailable()){
-   const en=MPI18n?.getLanguage?.()==='en';
-   const saveLabel=en?'Save to Telegram':'Сохранить в Telegram';
-   const saveButton=makeButton(saveLabel,async()=>{
-    if(saveButton.disabled)return;
-    saveButton.disabled=true;
-    saveButton.textContent=en?'Saving…':'Сохраняем…';
-    const safeName=(currentTitle||'Family-Archive').replace(/[^a-zа-яё0-9._-]+/gi,'-').slice(0,80)+'.html';
-    try{
-     const standalone=await window.MPBookExport.createStandaloneHtml(renderDoc());
-     const result=await window.MPTelegramArchive.save(standalone,safeName);
-     if(result?.cancelled)return;
-     toast(en?'The book was saved in your Telegram chat with the bot.':'Книга сохранена в вашем чате с ботом Telegram.');
-    }catch(e){
-     console.error(e);
-     const code=e?.message||'';
-     if(code==='file_too_large')toast(en?'This book is larger than 10 MB. Remove some large media and try again.':'Книга больше 10 МБ. Удалите часть крупных вложений и попробуйте снова.');
-     else if(code==='telegram_auth_expired')toast(en?'Telegram session expired. Close and reopen the Mini App.':'Сессия Telegram устарела. Закройте и снова откройте приложение через бота.');
-     else if(code==='telegram_unavailable')toast(en?'Open the app from the Telegram bot to use cloud backup.':'Откройте приложение через Telegram-бота, чтобы сохранить книгу в облако.');
-     else toast(en?'Could not save the book to Telegram. Please try again.':'Не удалось сохранить книгу в Telegram. Попробуйте ещё раз.');
-    }finally{
-     saveButton.disabled=false;
-     saveButton.textContent=saveLabel;
-    }
-   });
-   bar.append(saveButton);
-   bar.append(makeButton(en?'Open Telegram archive':'Открыть архив Telegram',()=>window.MPTelegramArchive.openArchive()));
-  }
   overlay.append(bar,frame);document.body.appendChild(overlay);frame.srcdoc=renderDoc();
  }
 
