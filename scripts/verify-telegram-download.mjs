@@ -41,17 +41,16 @@ const sandbox = {
 runInNewContext(code, sandbox);
 const result = await window.MPPrinter.saveBlob(new Blob(['family book']), 'Книга-заметок.html', 'text/html');
 assert.equal(pickerCalls, 0, 'Telegram Mini App must not invoke the unsupported Save File Picker');
-assert.equal(shareCalls, 0, 'Telegram Mini App must skip the unreliable Web Share API');
-assert.equal(result.saved, false, 'A generated blob link must not be reported as a confirmed save');
-assert.equal(result.method, 'browser-open');
-assert.ok(result.url.startsWith('blob:'), 'The local blob URL must be returned for the visible download link');
-assert.ok(!linkClicked && linkAppended, 'Telegram must expose a manual link instead of relying on a synthetic click');
-assert.equal(createdLinks[0]?.target, '', 'Telegram fallback link must stay in the current WebView');
-assert.equal(events[0]?.type, 'mp-manual-download-ready', 'The UI must receive the manual-download event');
+assert.equal(shareCalls, 0, 'Telegram Mini App must not call Web Share unless file sharing is explicitly supported');
+assert.equal(result.saved, false, 'Telegram WebView must not claim a local file was saved');
+assert.equal(result.method, 'telegram-download-unavailable');
+assert.equal(result.url, undefined, 'Telegram must not expose an unusable blob URL');
+assert.ok(!linkClicked && !linkAppended, 'Telegram must not create a broken manual blob link');
+assert.equal(createdLinks.length, 0, 'No fallback link should be created for Telegram');
+assert.equal(events[0]?.type, 'mp-download-unavailable', 'The UI must explain the unsupported Telegram path');
 assert.equal(events[0].detail.telegramMiniApp, true);
-assert.match(events[0].detail.diagnostics, /telegram-mini-app/);
-assert.match(events[0].detail.diagnostics, /manual-tap-required/);
-assert.match(events[0].detail.diagnostics, /showSaveFilePicker: пропущен в Telegram Mini App/);
+assert.match(events[0].detail.message, /не является ссылкой для внешнего браузера/);
+assert.match(events[0].detail.diagnostics, /telegram-download:unavailable/);
 
 const pluginSource = await readFile(new URL('../android/app/src/main/java/ru/mamchkinpapchkin/app/DocumentSaverPlugin.java', import.meta.url), 'utf8');
 const activitySource = await readFile(new URL('../android/app/src/main/java/ru/mamchkinpapchkin/app/MainActivity.java', import.meta.url), 'utf8');
