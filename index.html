@@ -395,9 +395,13 @@ function mpDownloadHelp(opts){
  box.appendChild(card);
  document.body.appendChild(box);
 }
+addEventListener('mp-download-unavailable',e=>{
+ const d=e.detail||{};
+ mpDownloadHelp({title:'Скачивание из Telegram недоступно',message:d.message||'Telegram WebView не поддерживает сохранение этого локального файла. Файл не отправлялся на сервер.',name:d.name,diagnostics:d.diagnostics,telegramMiniApp:true});
+});
 addEventListener('mp-manual-download-ready',e=>{
  const d=e.detail||{};
- mpDownloadHelp({title:'Скачивание не подтверждено',message:d.telegramMiniApp?'Telegram WebView не подтвердил автоматическое скачивание. Попробуйте открыть ссылку ниже вручную. Файл остаётся на устройстве.':'Браузер не подтвердил автоматическое сохранение. Попробуйте открыть ссылку ниже вручную.',url:d.url,name:d.name,diagnostics:d.diagnostics,telegramMiniApp:!!d.telegramMiniApp});
+ mpDownloadHelp({title:'Скачивание не подтверждено',message:'Браузер не подтвердил автоматическое сохранение. Нажмите ссылку ниже в этой же вкладке.',url:d.url,name:d.name,diagnostics:d.diagnostics,telegramMiniApp:!!d.telegramMiniApp});
 });
 const log=(t,w,r)=>{S.hist.unshift({t,w,r,d:Date.now()});S.hist.length=Math.min(S.hist.length,500)};
 const left=d=>DATA[d].filter(c=>!S.dk[d].includes(c.number));
