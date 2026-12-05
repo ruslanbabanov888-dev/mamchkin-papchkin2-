@@ -66,7 +66,7 @@ class FakeDOMParser {
 }
 runInNewContext(viewer, { window, DOMParser: FakeDOMParser, Object, String, Array, JSON, RegExp, Math });
 const family = window.MPBookViewer.decorate('<html><head><title>Our Little Big Story</title></head><body></body></html>', { title: 'Our Little Big Story' });
-const familyScript = /<script>([\\s\\S]*?)<\\/script>/.exec(family)?.[1];
+const familyScript = /<script>([\s\S]*?)<\/script>/.exec(family)?.[1];
 assert.ok(familyScript, 'Family book viewer must include its page-turning script');
 new Script(familyScript);
 for (const label of ['lang="en"', 'FAMILY BOOK', 'Contents', 'Cover', 'Back', 'Next', 'Bookmark', 'Favourite', 'Animation']) {
