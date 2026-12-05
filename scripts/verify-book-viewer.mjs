@@ -6,7 +6,7 @@ const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'
 const printer=await readFile(new URL('../src/printer.js',import.meta.url),'utf8');
 const prepare=await readFile(new URL('./prepare-web.mjs',import.meta.url),'utf8');
 assert.ok(html.includes('MP_BOOK_VIEWER_V2'),'In-app book viewer is missing');
-assert.ok(html.includes('Скачать книгу для открытия (HTML)')&&!html.includes('Скачать архив с медиа (ZIP)')&&!html.includes('Поделиться книгой')&&!html.includes("bar.append(makeButton('PDF / Печать'"),'Book export must expose only the directly openable standalone HTML file');
+assert.ok(html.includes('Скачать книгу (HTML)')&&!html.includes('Скачать книгу для открытия (HTML)')&&!html.includes('Скачать архив с медиа (ZIP)')&&!html.includes('Поделиться книгой')&&!html.includes('Поделиться в Telegram')&&!html.includes('MPTelegramArchive.save')&&!html.includes("bar.append(makeButton('PDF / Печать'"),'Book export must expose only the standalone HTML download action; Telegram sharing/archive must remain paused');
 assert.ok(html.includes('<script src="notes-storage.js"></script><script src="printer.js"></script>'),'Printer bridge script tags are not correctly closed/loaded');
 assert.ok(html.includes('window.MPPrinter.saveBlob')&&html.includes('window.MPPrinter.shareBlob'),'Book download and sharing must be separate actions through the native bridge');
 const secretCardSection=html.slice(html.indexOf('function renderSecretCards()'),html.indexOf('tmRender='));
