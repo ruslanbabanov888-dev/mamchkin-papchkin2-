@@ -14,6 +14,8 @@ nav button{color:#535b70}
 .gear{color:#4f5668}
 .p .mu,.p small,.dl .mu,.dl small{color:#4b5263}
 input::placeholder,textarea::placeholder{color:#626879;opacity:1}
+
+.android-download-card{margin:14px auto 22px;max-width:560px;text-align:center;padding:0 12px}.android-download-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;padding:15px 18px;border:1px solid #d5aa68;border-radius:14px;background:linear-gradient(135deg,#d9b477,#bd8d4e);color:#101a32;text-decoration:none;font-weight:800;font-size:16px;box-shadow:0 5px 18px #0002}.android-download-button:active{transform:translateY(1px)}.android-download-note{margin-top:7px;color:var(--muted,#a9a7a1);font-size:12px}
 </style>
 <style>
 :root{--bg:#e8dcc6;--gr:#f7f0e2;--gold:#86601f;--cu:#b8754a;--tx:#1b2238;--mu:#6b6f80;--ln:#cdbfa6;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -577,6 +579,12 @@ return `<section class="home-shell">
 </div>
 </div>
 <div class="tabletop-foot">${MPI18n.t('home.progressSaved')}</div>
+<div class="android-download-card">
+<a class="android-download-button" href="https://github.com/ruslanbabanov888-dev/mamchkin-papchkin2-/releases/latest/download/Mamchkin-Papchkin-Android.apk" rel="noopener">
+<span aria-hidden="true">⬇</span> ${L('Скачать Android-приложение','Download Android app')}
+</a>
+<div class="android-download-note">${L('Официальная стабильная версия для Android · APK','Official stable Android release · APK')}</div>
+</div>
 </section>
 <section class="notes-home-card" onclick="tab='notes';go()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab='notes';go()}">
 <div class="notes-home-art"><img src="notes-calm.webp" alt="Спокойный львёнок"></div>
