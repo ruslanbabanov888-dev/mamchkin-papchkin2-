@@ -634,8 +634,55 @@ function tv(){
  let b=tcat==3?vipPassesHtml():tcat==2?S.ab.filter(a=>a.w==tw).map(a=>'<div class="p"><b>🛡️ '+E(card(a.c).title)+'</b> <span class="tg">'+(a.ok?'Доступна: 1':'Использована')+'</span><p class="mu">'+E(card(a.c).description)+'</p>'+(a.ok?'<button class="b" onclick="A.ab('+a.id+')">Использовать</button>':'')+'</div>').join('')||'<p class="mu">Способностей пока нет.</p>':(od.length?'<h2 style="color:#c0564a">Требуют внимания</h2>'+od.map(tc).join('')+'<h2>Все</h2>':'')+(own.map(tc).join('')||'<p class="mu">Билетов пока нет. Сыграйте раунд!</p>');
  return '<h2>Билеты</h2><div class="tabs">'+[0,1].map(i=>'<button class="'+(tw==i?'on':'')+'" onclick="tw='+i+';go()">'+E(S.n[i])+'</button>').join('')+'</div><div class="tabs">'+['Задания','Награды','Особые способности','VIP-абонементы'].map((n,i)=>'<button class="'+(tcat==i?'on':'')+'" onclick="tcat='+i+';go()">'+n+'</button>').join('')+'</div>'+b;
 }
-const iv=()=>`<h2>История</h2>${S.hist.map(h=>`<div class="ev"><b>${E(h.t)}</b><br><small>${h.w==null?'Игра':E(S.n[h.w])} · ${D(h.d)}</small><br>${E(h.r)}</div>`).join('')||'<p class="mu">Событий пока нет.</p>'}<h2>Достижения</h2>${S.ach.map(a=>`<div class="p">${a.i} ${E(a.t)} — ${E(S.n[a.p])}</div>`).join('')||'<p class="mu">Твоё первое достижение ещё впереди!</p>'}`;
-const rv=()=>`<h2>Правила</h2>${[['Как играть','Начните игру, выберите исполнителя, откройте карту. Результат всегда выбираете вы — таймер его не определяет.'],['Очки и награды','Успех: +1 очко и случайная награда. Неудача: случайная карта заботы.'],['Билеты','Награды и заботы становятся билетами со сроком от 1 до 14 дней. Просрочка штрафа не даёт.'],['Откуп','Ответственный предлагает компенсацию, партнёр принимает или отклоняет. Очки не начисляются.'],['Способности','Отменяют подходящий активный билет заботы. Реальный уход и безопасность не отменяют.'],['Пропуск и замена','Пропуск — без штрафа. Замена — один раз за раунд (раунд — два хода).'],['Безопасность','Комфорт ребёнка важнее игры. Объятия, поцелуи и массаж — только по согласию.']].map(([a,b])=>`<details class="p"><summary>${a}</summary><p>${b}</p></details>`).join('')}`;
+const iv=()=>{
+ const en=MPI18n.getLanguage()==='en';
+ const L=(ru,eng)=>en?eng:ru;
+ const achievements=[
+  {i:'🦁',ru:'Первый триумф',key:'triumph.first',value:p=>Math.min(1,p.w||0),max:1},
+  {i:'☕',ru:'Кофейный магнат',key:'triumph.coffee',value:p=>Math.min(5,p.cf||0),max:5},
+  {i:'🛡️',ru:'Мастер иммунитета',key:'triumph.immunity',value:p=>Math.min(3,p.im||0),max:3},
+  {i:'👑',ru:'Супер-родитель',key:'triumph.super',value:p=>Math.min(20,p.w||0),max:20}
+ ];
+ const titleOf=value=>{
+  const found=Object.values(DATA).flat().find(c=>c&&c.title===value);
+  return found?MPI18n.localizeCard(found).title:value;
+ };
+ const actionOf=value=>{
+  const exact={
+   'Получено':L('Получено','Achievement earned'),
+   'Пропущена без штрафа':L('Пропущена без штрафа','Skipped without penalty'),
+   'Заменена на другую карту':L('Заменена на другую карту','Replaced with another card'),
+   'Билет выполнен':L('Билет выполнен','Pass completed'),
+   'Билет создан':L('Билет создан','Pass created'),
+   'Отменён':L('Отменён','Cancelled')
+  };
+  if(exact[value])return exact[value];
+  if(value.startsWith('Достижение: ')){
+   const name=value.slice('Достижение: '.length);
+   const item=achievements.find(a=>a.ru===name);
+   return L(value,'Achievement: '+(item?MPI18n.t(item.key+'.title'):name));
+  }
+  if(value.startsWith('Откуплен: '))return L(value,'Compensation accepted: '+value.slice(10));
+  if(value.startsWith('Откуп отклонён: '))return L(value,'Compensation declined: '+value.slice(16));
+  if(value.startsWith('Отменён билет «'))return L(value,'Cancelled pass: '+value.slice(15).replace(/[»"]/g,''));
+  if(value.startsWith('Новый цикл: '))return L(value,'New deck cycle: '+value.slice(12));
+  return value;
+ };
+ const history=S.hist.map(h=>'<div class="ev"><b>'+E(titleOf(h.t))+'</b><br><small>'+(h.w==null?L('Игра','Game'):E(S.n[h.w]))+' · '+D(h.d)+'</small><br>'+E(actionOf(h.r))+'</div>').join('');
+ const triumphs=[0,1].map(p=>{
+  const stats=S.sd[p]||{};
+  return '<h3>'+E(S.n[p])+'</h3>'+achievements.map(a=>{
+   const earned=S.ach.find(x=>x.t===a.ru&&x.p===p);
+   const current=a.value(stats);
+   return '<div class="p"><b>'+a.i+' '+E(MPI18n.t(a.key+'.title'))+'</b><span class="tg">'+(earned?MPI18n.t('triumph.earned'):MPI18n.t('triumph.locked'))+'</span><p>'+E(MPI18n.t(a.key+'.desc'))+'</p><small>'+MPI18n.t('triumph.progress')+': '+current+'/'+a.max+(earned?' · '+D(earned.d):'')+'</small></div>';
+  }).join('');
+ }).join('');
+ return '<h2>'+MPI18n.t('history.title')+'</h2>'+(history||'<p class="mu">'+MPI18n.t('history.empty')+'</p>')+'<h2>'+MPI18n.t('triumph.title')+'</h2>'+triumphs;
+};
+const rv=()=>{
+ const keys=['setup','timer','success','care','passes','compensation','abilities','skip','safety'];
+ return '<h2>'+MPI18n.t('rules.title')+'</h2>'+keys.map(k=>'<details class="p"><summary>'+MPI18n.t('rules.'+k+'.title')+'</summary><p>'+MPI18n.t('rules.'+k+'.body')+'</p></details>').join('');
+};
 const MT=['Наша история','Первые моменты','Маленький комик','Голос Босса','Послания в будущее','Семейные ритуалы','Вещи с историей','Мама, папа и Босс','Праздники и достижения','История, которую мы расскажем'],MC=`До появления Босса|Соберите три фотографии мамы и папы до рождения малыша. Пусть это будут моменты, которые напоминают о вашей жизни до появления нового члена семьи.
 Мы ждали тебя|Сохраните фотографии периода беременности: животик, первые покупки, подготовка к родам или другие памятные моменты ожидания малыша.
 Первое семейное фото|Найдите или сохраните фотографию, на которой вы впервые втроём. Это может быть снимок из роддома или первые дни дома.
