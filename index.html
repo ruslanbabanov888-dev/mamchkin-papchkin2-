@@ -1160,17 +1160,18 @@ function mpBookEscape(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;
 
 /* MP_BOOK_VIEWER_V2 — in-app book viewer, HTML export and native PDF print */
 const MP_BOOK_TITLE_KEY='mp_family_book_title_v1';
-function mpBookTitle(){try{return (localStorage.getItem(MP_BOOK_TITLE_KEY)||'Маленькая большая история').trim()||'Маленькая большая история'}catch(_){return 'Маленькая большая история'}}
+function mpBookTitle(){const en=MPI18n.getLanguage()==='en',fallback=en?'Our Little Big Story':'Маленькая большая история';try{return (localStorage.getItem(MP_BOOK_TITLE_KEY)||fallback).trim()||fallback}catch(_){return fallback}}
 function mpBookSetTitle(){const en=MPI18n.getLanguage()==='en',t=(ru,english)=>en?english:ru;const next=prompt(t('Название семейной книги','Family book title'),mpBookTitle());if(next===null)return;const value=next.trim().slice(0,100);if(!value)return toast(t('Название не может быть пустым.','The title cannot be empty.'));try{localStorage.setItem(MP_BOOK_TITLE_KEY,value);toast(t('Название книги сохранено','Book title saved'))}catch(e){toast(t('Не удалось сохранить название книги','Could not save the book title'))}}
 function mpBookPresent(doc,title){
+ const en=MPI18n.getLanguage()==='en',t=(ru,english)=>en?english:ru;
  const old=document.getElementById('mp-book-viewer');if(old)old.remove();
  const root=document.createElement('div');root.id='mp-book-viewer';root.style.cssText='position:fixed;inset:0;z-index:99999;background:#080e1d;display:flex;flex-direction:column';
  const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px;background:#101a32;border-bottom:1px solid #b98b45';
  const make=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='border:1px solid #d9b66e;border-radius:22px;padding:9px 14px;background:#d9b66e;color:#172039;font-weight:700';b.addEventListener('click',fn);bar.appendChild(b);return b};
- make('Сохранить HTML',async()=>{try{const result=await window.MPPrinter.saveHtml(doc,(title||'Семейная книга').replace(/[^а-яёa-z0-9_-]+/gi,'-')+'.html');if(result?.method==='web-share')toast('Открылось меню Android. Выберите «Сохранить в файлы» или «Загрузки».');else if(result?.saved)toast('HTML-книга передана для сохранения')}catch(e){console.error(e);toast('Не удалось сохранить HTML-книгу');mpDownloadHelp({title:'Не удалось сохранить книгу заметок',message:'При подготовке файла произошла ошибка.',diagnostics:(window.MPPrinter?.getDiagnosticsText?.()||'')+'\n\nОшибка: '+(e?.message||e)})}});
- make('Сохранить / распечатать PDF',async()=>{try{if(!window.MPPrinter?.printHtml)throw new Error('Системная печать недоступна');await window.MPPrinter.printHtml(doc,title||'Семейная книга')}catch(e){console.error(e);toast('Не удалось открыть системную печать. Попробуйте ещё раз.')}});
- make('Закрыть книгу',()=>root.remove());
- const frame=document.createElement('iframe');frame.title=title||'Семейная книга';frame.style.cssText='border:0;flex:1;width:100%;background:#f4f0e8';frame.srcdoc=doc;
+ make(t('Сохранить HTML','Save HTML'),async()=>{try{const result=await window.MPPrinter.saveHtml(doc,(title||t('Семейная книга','Family book')).replace(/[^а-яёa-z0-9_-]+/gi,'-')+'.html');if(result?.method==='web-share')toast(t('Открылось меню Android. Выберите «Сохранить в файлы» или «Загрузки».','Android share menu opened. Choose “Save to files” or “Downloads”.'));else if(result?.saved)toast(t('HTML-книга передана для сохранения','HTML book is ready to save'))}catch(e){console.error(e);toast(t('Не удалось сохранить HTML-книгу','Could not save the HTML book'));mpDownloadHelp({title:t('Не удалось сохранить книгу заметок','Could not save the notes book'),message:t('При подготовке файла произошла ошибка.','An error occurred while preparing the file.'),diagnostics:(window.MPPrinter?.getDiagnosticsText?.()||'')+'\n\nОшибка: '+(e?.message||e)})}});
+ make(t('Сохранить / распечатать PDF','Save / print PDF'),async()=>{try{if(!window.MPPrinter?.printHtml)throw new Error(t('Системная печать недоступна','System printing is unavailable'));await window.MPPrinter.printHtml(doc,title||'Семейная книга')}catch(e){console.error(e);toast(t('Не удалось открыть системную печать. Попробуйте ещё раз.','Could not open system printing. Please try again.'))}});
+ make(t('Закрыть книгу','Close book'),()=>root.remove());
+ const frame=document.createElement('iframe');frame.title=title||t('Семейная книга','Family book');frame.style.cssText='border:0;flex:1;width:100%;background:#f4f0e8';frame.srcdoc=doc;
  root.append(bar,frame);document.body.appendChild(root);
 }
 async function memBookOpen(){
