@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { runInNewContext } from 'node:vm';
+import { runInNewContext, Script } from 'node:vm';
 
 const [addon, app, viewer, sw, prepare] = await Promise.all([
   readFile(new URL('../addon-i18n.js', import.meta.url), 'utf8'),
@@ -66,10 +66,16 @@ class FakeDOMParser {
 }
 runInNewContext(viewer, { window, DOMParser: FakeDOMParser, Object, String, Array, JSON, RegExp, Math });
 const family = window.MPBookViewer.decorate('<html><head><title>Our Little Big Story</title></head><body></body></html>', { title: 'Our Little Big Story' });
+const familyScript = /<script>([\\s\\S]*?)<\\/script>/.exec(family)?.[1];
+assert.ok(familyScript, 'Family book viewer must include its page-turning script');
+new Script(familyScript);
 for (const label of ['lang="en"', 'FAMILY BOOK', 'Contents', 'Cover', 'Back', 'Next', 'Bookmark', 'Favourite', 'Animation']) {
   assert.ok(family.includes(label), 'English family book viewer is missing: ' + label);
 }
 const notes = window.MPBookViewer.decorate('<html><head><title>Our Family Notes Book</title></head><body><section class="index"></section></body></html>', { title: 'Our Family Notes Book' });
+const notesScript = /<script>([\\s\\S]*?)<\\/script>/.exec(notes)?.[1];
+assert.ok(notesScript, 'Notes book viewer must include its page-turning script');
+new Script(notesScript);
 for (const label of ['NOTES BOOK', 'Contents', 'Find an entry…', 'Bookmarks', 'Favourites']) {
   assert.ok(notes.includes(label), 'English notes book viewer is missing: ' + label);
 }
