@@ -52,4 +52,43 @@ assert.equal(events[0].detail.telegramMiniApp, true);
 assert.match(events[0].detail.diagnostics, /telegram-mini-app/);
 assert.match(events[0].detail.diagnostics, /manual-tap-required/);
 assert.match(events[0].detail.diagnostics, /showSaveFilePicker: пропущен в Telegram Mini App/);
-console.log('Telegram web download fallback verification passed: share and picker skipped, same-WebView manual link surfaced, no upload and no false save confirmation.');
+
+const pluginSource = await readFile(new URL('../android/app/src/main/java/ru/mamchkinpapchkin/app/DocumentSaverPlugin.java', import.meta.url), 'utf8');
+const activitySource = await readFile(new URL('../android/app/src/main/java/ru/mamchkinpapchkin/app/MainActivity.java', import.meta.url), 'utf8');
+assert.match(pluginSource, /Intent\.ACTION_CREATE_DOCUMENT/, 'Android must use the system document-save dialog');
+assert.match(pluginSource, /bytesWritten != expectedBytes/, 'Android must verify the complete file was written');
+assert.match(activitySource, /registerPlugin\(DocumentSaverPlugin\.class\)/, 'MainActivity must register the native document saver');
+
+const nativeCalls = [];
+const nativeSandbox = {
+  window: {},
+  Capacitor: { isNativePlatform: () => true },
+  registerPlugin: () => ({ saveFile: async options => {
+    nativeCalls.push(options);
+    return { saved: true, uri: 'content://downloads/document/42', bytesWritten: options.expectedBytes };
+  }}),
+  Filesystem: {
+    writeFile: async options => nativeCalls.push({ write: options.path, encoding: options.encoding }),
+    appendFile: async options => nativeCalls.push({ append: options.path }),
+    getUri: async () => ({ uri: 'file:///data/user/0/app/cache/family-book.html' }),
+    deleteFile: async options => nativeCalls.push({ deleted: options.path })
+  },
+  Directory: { Cache: 'CACHE' },
+  Encoding: { BASE64: 'base64' },
+  Blob, File, TextEncoder, Uint8Array, Uint32Array, atob, btoa,
+  performance: { now: () => ++clock },
+  Date, Math, String, Number, Error, TypeError, JSON, Promise,
+  URL, setTimeout: () => 1, console
+};
+runInNewContext(code, nativeSandbox);
+const nativeBlob = new Blob(['offline family book'], { type: 'text/html;charset=utf-8' });
+const nativeResult = await nativeSandbox.window.MPPrinter.saveBlob(nativeBlob, 'Family-Book.html', 'text/html');
+assert.equal(nativeResult.saved, true, 'Native Android save must report success only after Android confirms it');
+assert.equal(nativeResult.method, 'android-create-document');
+const nativeSave = nativeCalls.find(item => item && item.expectedBytes !== undefined);
+assert.equal(nativeSave.fileName, 'Family-Book.html');
+assert.equal(nativeSave.mimeType, 'text/html');
+assert.equal(nativeSave.expectedBytes, nativeBlob.size);
+assert.ok(nativeCalls.some(item => item.deleted), 'Temporary cache file must be deleted after saving');
+
+console.log('Download verification passed: Telegram WebView fallback stays local and does not claim success; Android uses the native save dialog and verifies written bytes.');
