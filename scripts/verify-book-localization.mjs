@@ -11,7 +11,7 @@ const [addon, app, viewer, sw, prepare] = await Promise.all([
 ]);
 
 let language = 'en';
-const window = { MPI18n: { getLanguage: () => language, t: key => key === 'app.name' ? (language === 'en' ? 'Mamchkin & Papchkin' : 'Мамчкин и Папчкин') : key } };
+const window = { MPI18n: { getLanguage: () => language, addMessages: () => {}, t: key => key === 'app.name' ? (language === 'en' ? 'Mamchkin & Papchkin' : 'Мамчкин и Папчкин') : key } };
 runInNewContext(addon, { window, Object, Number });
 assert.equal(window.MPAddonI18n.memoryCount, 40);
 for (let i = 1; i <= 40; i++) {
