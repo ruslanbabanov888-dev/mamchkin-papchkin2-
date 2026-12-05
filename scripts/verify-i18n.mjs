@@ -119,3 +119,24 @@ assert.ok(appSource.includes("E(MPI18n.t('app.name').toUpperCase())"), 'VIP pass
 assert.ok(bookViewerSource.includes("window.MPI18n?.t('app.name')") && bookViewerSource.includes('esc(brandName.toUpperCase())'), 'Interactive book covers must use the localized brand');
 assert.ok(bookExportSource.includes("window.MPI18n?.t('app.name')"), 'Offline archive instructions must use the localized brand');
 assert.ok(printerSource.includes("window.MPI18n?.t('app.name')"), 'Shared VIP file text must use the localized brand');
+
+
+for (const text of [
+  "Saved on this device only",
+  "Default pass duration, days (1–14)",
+  "Sound & music",
+  "Background music",
+  "Sound effects",
+  "Music volume",
+  "Sound effects volume",
+  "Back up",
+  "Restore",
+  "New game",
+  "Reset all game data",
+  "Change cover",
+  "Download book (HTML)"
+]) assert.ok(appSource.includes(text), `Missing English UI copy: ${text}`);
+assert.ok(appSource.includes("MPI18n.t('home.scoreCare',{count:activeBase})") || appSource.includes('MPI18n.t("home.scoreCare",{count:activeBase})'), 'Both home player score rows must use the localized score/care label');
+assert.ok(appSource.includes("Mamchkin") && appSource.includes("Papchkin"), 'Default player labels must have English display names');
+assert.ok(!source.includes('Translations for the remaining screens are being added gradually.'), 'The English locale must not claim translations are still being added');
+console.log('Remaining home, settings, VIP and book control localization checks passed.');
