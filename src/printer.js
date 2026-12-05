@@ -123,19 +123,17 @@ async function saveBlob(blob, fileName = 'Семейная книга.zip', mime
   const file = new File([blob], name, { type: mimeType });
   logDiag('file-ready', `${file.name}, ${(file.size / 1024).toFixed(0)} КБ`);
 
-  if (!telegramMiniApp && typeof navigator.share === 'function') {
+  // Telegram's WebView cannot download a blob: URL as a normal file. If it
+  // explicitly supports file sharing, offer Android's native chooser so the
+  // user can select a local save destination. No file is uploaded by this path.
+  const canAttemptFileShare = typeof navigator.share === 'function' &&
+    (!telegramMiniApp || (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })));
+  if (canAttemptFileShare) {
     try {
       let canShareInfo;
       try { canShareInfo = navigator.canShare ? String(navigator.canShare({ files: [file] })) : 'navigator.canShare отсутствует'; }
       catch (e) { canShareInfo = 'ошибка canShare(): ' + (e?.message || e); }
       logDiag('web-share:canShare', canShareInfo);
-
-      // Some Android WebViews expose share() but report canShare(files) incorrectly.
-      // Let the native share implementation make the final capability decision —
-      // but guard it with a timeout: inside some in-app WebViews (including some
-      // versions of Telegram's Mini App browser) the promise can hang forever
-      // instead of resolving or rejecting, which used to freeze this whole flow
-      // with zero visible feedback.
       const shareStarted = performance.now();
       const outcome = await withTimeout(
         navigator.share({ title: name, files: [file] }).then(() => ({ ok: true })).catch(error => ({ ok: false, error })),
@@ -143,27 +141,34 @@ async function saveBlob(blob, fileName = 'Семейная книга.zip', mime
         'navigator.share'
       );
       logDiag('web-share:settled-after', Math.round(performance.now() - shareStarted) + 'мс');
-
       if (outcome && outcome.__mpTimedOut) {
-        logDiag('web-share:timeout', 'navigator.share не ответил за 12 секунд — похоже, заблокирован этим WebView');
+        logDiag('web-share:timeout', 'navigator.share не ответил за 12 секунд');
       } else if (outcome.ok) {
-        logDiag('web-share:success', 'системное меню подтвердило передачу файла');
-        return { saved: true, method: 'web-share', name };
+        logDiag('web-share:success', 'системное меню получило локальный файл; сохранение зависит от выбранного действия');
+        return { saved: false, handedOff: true, method: 'web-share', name };
       } else {
         const error = outcome.error;
         logDiag('web-share:rejected', `${error?.name || 'Error'}: ${error?.message || error}`);
-        // A user cancellation is final: never unexpectedly open/download the file.
         if (error?.name === 'AbortError') throw error;
       }
     } catch (error) {
       if (error?.name === 'AbortError') throw error;
       logDiag('web-share:exception', error?.message || error);
-      console.warn('Native file sharing is unavailable; trying browser fallback', error);
     }
-  } else if (telegramMiniApp) {
-    logDiag('web-share', 'пропущен в Telegram Mini App: передаём локальный Blob через явную ссылку, без системного меню');
   } else {
-    logDiag('web-share', 'navigator.share недоступен в этом окружении');
+    logDiag('web-share', telegramMiniApp
+      ? 'Telegram WebView не поддерживает передачу локальных файлов через navigator.share'
+      : 'navigator.share недоступен в этом окружении');
+  }
+
+  if (telegramMiniApp) {
+    const diagnostics = diagText();
+    const message = 'Telegram WebView не предоставил способ сохранить локальный HTML-файл. Ссылка blob: работает только внутри исходной вкладки и не является ссылкой для внешнего браузера. Файл не отправлялся на сервер. Попробуйте открыть приложение в обычном браузере Android и повторить экспорт.';
+    logDiag('telegram-download:unavailable', 'не создаём неработающую blob:-ссылку');
+    try {
+      window.dispatchEvent(new CustomEvent('mp-download-unavailable', { detail: { name, diagnostics: diagText(), telegramMiniApp: true, message } }));
+    } catch (_) {}
+    return { saved: false, method: 'telegram-download-unavailable', name, diagnostics: diagText() };
   }
 
   // Browsers that implement the File System Access API (desktop Chrome/Edge;
