@@ -38,6 +38,8 @@ assert.ok(memoryBuilder.includes('mpBookEscape(c.note)'), 'User-authored story n
 assert.ok(!memoryBuilder.includes('localizeMemory(c.note)'), 'User-authored story notes must never be auto-translated');
 assert.ok(notesBuilder.includes("en?'Contents':'Хронология'"), 'Notes book contents heading must be localized');
 assert.ok(notesBuilder.includes("mpBookEscape(n.body||'')"), 'User-authored notes must be preserved verbatim');
+assert.ok(app.includes("fallback=en?'Our Little Big Story':'Маленькая большая история'"), 'Default family book title must follow the selected language');
+assert.ok(app.includes("t('Сохранить HTML','Save HTML')") && app.includes("t('Сохранить / распечатать PDF','Save / print PDF')") && app.includes("t('Закрыть книгу','Close book')"), 'Legacy book controls must also be localized');
 
 class FakeDOMParser {
   parseFromString(source) {
