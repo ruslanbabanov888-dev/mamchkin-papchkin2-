@@ -16,7 +16,7 @@ assert.ok(!prepare.includes('telegram-archive.js'), 'Android web build must not 
 assert.ok(!serviceWorker.includes('telegram-archive.js'), 'Service worker must not cache the old archive client');
 assert.ok(!privacy.includes('Сохранить в Telegram') && !privacy.includes('резервная копия в Telegram'), 'Privacy policy must not describe the removed archive');
 assert.ok(packageJson.scripts.verify.includes('verify-telegram-bot.mjs'), 'Full verification must run Telegram bot tests');
-assert.ok(!packageJson.scripts.verify.includes('verify-telegram-bot.mjs'), 'Full verification must not run obsolete archive tests');
+assert.ok(!packageJson.scripts.verify.includes('verify-telegram-archive.mjs'), 'Full verification must not run obsolete archive tests');
 assert.ok(!edgeSource.includes('sendDocument') && !edgeSource.includes('saveFamilyBook'), 'Bot backend must not contain a family-book upload path');
 assert.ok(edgeSource.includes('archive_backup: false') && edgeSource.includes('personal_media_upload: false'), 'Health endpoint must explicitly report archive and personal media uploads disabled');
 
