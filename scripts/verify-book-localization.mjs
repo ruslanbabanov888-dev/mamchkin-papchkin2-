@@ -80,6 +80,16 @@ for (const label of ['NOTES BOOK', 'Contents', 'Find an entry…', 'Bookmarks', 
   assert.ok(notes.includes(label), 'English notes book viewer is missing: ' + label);
 }
 assert.ok(notes.includes('Моя личная заметка') && notes.includes('Мой личный текст — оставить как есть'), 'Personal note title and body must remain unchanged');
+
+assert.ok(viewer.includes("tr('КНИГА<br><strong>ЗАМЕТОК</strong>','NOTES<br><strong>BOOK</strong>')"), 'The word BOOK must appear on the English Notes Book cover');
+assert.ok(viewer.includes("tr('СЕМЕЙНАЯ КНИГА','FAMILY BOOK')"), 'The word BOOK must appear on the English Family Book cover');
+assert.ok(viewer.includes("tr('Содержание','Contents')"), 'The contents heading must be translated as Contents');
+assert.ok(viewer.includes("tr('Обложка','Cover')") && viewer.includes("tr('← Назад','← Back')") && viewer.includes("tr('Вперёд →','Next →')"), 'Book navigation labels must be localized');
+const activeMemoryScreen=app.slice(app.lastIndexOf('mv=function(){'),app.indexOf('};\nA.mi=function',app.lastIndexOf('mv=function(){')));
+assert.ok(activeMemoryScreen.includes('localizeMemory(i,MC[i-1])') && activeMemoryScreen.includes('localizeMemoryTheme(i,MT[i])'), 'The active Save Mode renderer must use localized story and theme data');
+assert.ok(activeMemoryScreen.includes("t('Изменить название книги','Rename book')") && activeMemoryScreen.includes("t('Предпросмотр семейной книги','Preview family book')"), 'Save Mode book actions must use the selected language');
+assert.ok(sw.includes("'addon-i18n.js'") && prepare.includes("'addon-i18n.js'"), 'Story translations must be available offline and in the Android package');
+
 language = 'ru';
 const russian = window.MPBookViewer.decorate('<html><head><title>Маленькая большая история</title></head><body></body></html>', { title: 'Маленькая большая история' });
 assert.ok(russian.includes('lang="ru"') && russian.includes('СЕМЕЙНАЯ КНИГА') && russian.includes('Содержание'), 'Russian book UI must remain Russian');
