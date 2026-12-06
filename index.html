@@ -1333,7 +1333,7 @@ mpMediaRefresh();
       veil.addEventListener('click',event=>{if(event.target===veil){veil.remove();resolve(null)}});veil.appendChild(card);document.body.appendChild(veil);
      });
      if(!choice)return;
-     if(choice==='android'){window.Telegram.WebApp.openLink('https://github.com/ruslanbabanov888-dev/mamchkin-papchkin2-/releases/latest');return;}
+     if(choice==='android'){window.Telegram.WebApp.openLink('https://ruslanbabanov888-dev.github.io/mamchkin-papchkin2-/android.html');return;}
      toast(t('Готовим книгу для открытия в Safari…','Preparing the book for Safari…'));
      if(!window.MPBookExport?.createStandaloneHtml)throw new Error(t('Модуль подготовки книги не загружен. Обновите приложение.','The book export module did not load. Update the app.'));
      if(!window.MPTelegramFileDelivery?.sendBookToSafari)throw new Error(t('Передача книги в браузер пока недоступна. Обновите приложение.','Browser book transfer is unavailable. Update the app.'));
