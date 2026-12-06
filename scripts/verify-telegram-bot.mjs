@@ -24,6 +24,7 @@ assert.ok(edge.includes('DOWNLOAD_TTL_SECONDS=10*60')&&edge.includes('telegram("
 assert.ok(client.includes('sendBookToSafari')&&client.includes('telegram-browser-link'),'Client must request a temporary Safari download link');
 assert.ok(html.includes("Preparing VIP pass…")&&html.includes("Готовим VIP-карточку…"),'VIP export must provide visible feedback immediately after a tap');
 assert.ok(prepare.includes("'telegram-export.js'"));
+assert.ok(prepare.includes("'android.html'"),'Android installation guide must be included in the published web assets');
 assert.ok(sw.includes("'telegram-export.js'"));
 assert.ok(privacy.includes('временно обрабатывает файл для пересылки')&&privacy.includes('Telegram получает документ'));
 assert.ok(edge.includes('verifyTelegramInitData')&&edge.includes('sendDocument'));
