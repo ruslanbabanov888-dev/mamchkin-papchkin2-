@@ -1,133 +1,78 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-
-const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
-const WEBHOOK_SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
-const FUNCTION_URL = "https://hfjfjmkvqdqmdkcdeoxj.supabase.co/functions/v1/telegram-bot";
-const WEB_APP_URL = "https://ruslanbabanov888-dev.github.io/mamchkin-papchkin2-/";
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8" }
-  });
-
-function safeEqual(a: string, b: string): boolean {
-  const aa = new TextEncoder().encode(a);
-  const bb = new TextEncoder().encode(b);
-  if (aa.length !== bb.length) return false;
-  let diff = 0;
-  for (let i = 0; i < aa.length; i++) diff |= aa[i] ^ bb[i];
-  return diff === 0;
+const BOT_TOKEN=Deno.env.get("TELEGRAM_BOT_TOKEN")??"";
+const WEBHOOK_SECRET=Deno.env.get("TELEGRAM_WEBHOOK_SECRET")??"";
+const FUNCTION_URL="https://hfjfjmkvqdqmdkcdeoxj.supabase.co/functions/v1/telegram-bot";
+const WEB_APP_URL="https://ruslanbabanov888-dev.github.io/mamchkin-papchkin2-";
+const WEB_APP_ORIGIN="https://ruslanbabanov888-dev.github.io";
+const MAX_FILE_BYTES=20*1024*1024;
+const json=(body:unknown,status=200,origin="")=>{
+ const headers:Record<string,string>={"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
+ if(origin===WEB_APP_ORIGIN){headers["access-control-allow-origin"]=WEB_APP_ORIGIN;headers["access-control-allow-methods"]="POST, OPTIONS";headers["access-control-allow-headers"]="content-type";headers["vary"]="Origin";}
+ return new Response(JSON.stringify(body),{status,headers});
+};
+function safeEqual(a:string,b:string):boolean{const aa=new TextEncoder().encode(a),bb=new TextEncoder().encode(b);if(aa.length!==bb.length)return false;let diff=0;for(let i=0;i<aa.length;i++)diff|=aa[i]^bb[i];return diff===0;}
+async function hmacSha256(keyBytes:Uint8Array,value:string):Promise<Uint8Array>{const key=await crypto.subtle.importKey("raw",keyBytes,{name:"HMAC",hash:"SHA-256"},false,["sign"]);return new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value)));}
+function hex(bytes:Uint8Array):string{return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");}
+async function verifyTelegramInitData(initData:string):Promise<{id:number}|null>{
+ if(!BOT_TOKEN||!initData||initData.length>8192)return null;
+ const params=new URLSearchParams(initData),suppliedHash=params.get("hash")??"",authDate=Number(params.get("auth_date")??0),now=Math.floor(Date.now()/1000);
+ if(!suppliedHash||!Number.isInteger(authDate)||authDate<=0||authDate>now+60||now-authDate>86400)return null;
+ const entries=Array.from(params.entries()).filter(([key])=>key!=="hash").sort(([a],[b])=>a.localeCompare(b));
+ const checkString=entries.map(([key,value])=>key+"="+value).join("\n");
+ const secret=await hmacSha256(new TextEncoder().encode("WebAppData"),BOT_TOKEN);
+ const calculated=hex(await hmacSha256(secret,checkString));
+ if(!safeEqual(calculated,suppliedHash))return null;
+ try{const user=JSON.parse(params.get("user")??"null");return user&&Number.isSafeInteger(Number(user.id))&&Number(user.id)>0?{id:Number(user.id)}:null;}catch{return null;}
 }
-
-async function telegram(method: string, payload: Record<string, unknown>) {
-  const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const result = await response.json();
-  if (!response.ok || !result.ok) throw new Error(`Telegram API request failed: ${method}`);
-  return result;
-}
-
-async function registerBotCommands() {
-  if (!BOT_TOKEN) return;
-  try {
-    await telegram("setMyCommands", {
-      commands: [
-        { command: "start", description: "Открыть главное меню" },
-        { command: "help", description: "Помощь по боту" },
-        { command: "about", description: "О проекте" },
-        { command: "language", description: "Выбрать язык" },
-        { command: "privacy", description: "Конфиденциальность" }
-      ]
-    });
-    console.log("Telegram bot commands registered");
-  } catch (error) {
-    console.error("Telegram command registration failed", error);
-  }
-}
-
+async function telegram(method:string,payload:Record<string,unknown>){const response=await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok||!result.ok)throw new Error("Telegram API request failed: "+method);return result;}
+async function registerBotCommands(){if(!BOT_TOKEN)return;try{await telegram("setMyCommands",{commands:[{command:"start",description:"Открыть главное меню"},{command:"help",description:"Помощь по боту"},{command:"about",description:"О проекте"},{command:"language",description:"Выбрать язык"},{command:"privacy",description:"Конфиденциальность"}]});}catch(error){console.error("Telegram command registration failed",error);}}
 await registerBotCommands();
-
-function commandOf(text: string): string {
-  const first = text.trim().split(/\s+/, 1)[0] ?? "";
-  return first.split("@", 1)[0].toLowerCase();
+function commandOf(text:string):string{const first=text.trim().split(/\s+/,1)[0]??"";return first.split("@",1)[0].toLowerCase();}
+async function sendUserFile(req:Request):Promise<Response>{
+ const origin=req.headers.get("origin")??"";
+ if(origin!==WEB_APP_ORIGIN)return json({error:"origin_not_allowed"},403);
+ const length=Number(req.headers.get("content-length")??0);
+ if(length&&length>MAX_FILE_BYTES+128*1024)return json({error:"file_too_large"},413,origin);
+ let form:FormData;try{form=await req.formData();}catch{return json({error:"invalid_multipart"},400,origin);}
+ if(form.get("action")!=="send_file")return json({error:"invalid_action"},400,origin);
+ const initData=form.get("initData");if(typeof initData!=="string")return json({error:"unauthorized"},401,origin);
+ const user=await verifyTelegramInitData(initData);if(!user)return json({error:"unauthorized"},401,origin);
+ const purpose=form.get("purpose"),document=form.get("document");
+ if(!(document instanceof File)||!document.size)return json({error:"missing_file"},400,origin);
+ if(document.size>MAX_FILE_BYTES)return json({error:"file_too_large"},413,origin);
+ const name=document.name.replace(/[\\/\r\n\0]/g,"-").slice(0,120)||"export";
+ const isBook=purpose==="book"&&name.toLowerCase().endsWith(".html")&&document.type==="text/html";
+ const isVip=purpose==="vip-card"&&name.toLowerCase().endsWith(".png")&&document.type==="image/png";
+ if(!isBook&&!isVip)return json({error:"unsupported_file_type"},415,origin);
+ const telegramForm=new FormData();
+ telegramForm.set("chat_id",String(user.id));
+ telegramForm.set("caption",isVip?"VIP-карточка · Мамчкин & Папчкин":"Готовая семейная книга · Мамчкин & Папчкин");
+ telegramForm.set("document",new File([document],name,{type:document.type}));
+ try{const response=await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`,{method:"POST",body:telegramForm});const result=await response.json();if(!response.ok||!result.ok)return json({error:"telegram_delivery_failed"},502,origin);return json({ok:true,message_id:result.result?.message_id??null},200,origin);}catch{return json({error:"telegram_delivery_failed"},502,origin);}
 }
-
-Deno.serve(async (req: Request) => {
-  if (req.method === "GET") {
-    return json({
-      service: "mamchkin-papchkin-telegram-bot",
-      configured: Boolean(BOT_TOKEN && WEBHOOK_SECRET),
-      archive_backup: false,
-      personal_media_upload: false
-    });
-  }
-
-  if (req.method === "OPTIONS") return new Response(null, { status: 204 });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  if (!BOT_TOKEN || !WEBHOOK_SECRET) return json({ error: "Bot secrets are not configured" }, 503);
-
-  const contentType = req.headers.get("content-type") ?? "";
-  if (contentType.toLowerCase().startsWith("multipart/form-data")) {
-    return json({ error: "archive_disabled", message: "Family-book uploads are permanently disabled." }, 410);
-  }
-
-  const setupKey = req.headers.get("x-setup-key") ?? "";
-  if (safeEqual(setupKey, WEBHOOK_SECRET)) {
-    try {
-      const result = await telegram("setWebhook", {
-        url: FUNCTION_URL,
-        secret_token: WEBHOOK_SECRET,
-        allowed_updates: ["message", "edited_message"],
-        drop_pending_updates: false
-      });
-      return json({ ok: true, webhook: result.result });
-    } catch {
-      return json({ error: "Telegram webhook setup failed. Check bot token and secret format." }, 502);
-    }
-  }
-
-  const suppliedSecret = req.headers.get("x-telegram-bot-api-secret-token") ?? "";
-  if (!safeEqual(suppliedSecret, WEBHOOK_SECRET)) return json({ error: "Unauthorized" }, 401);
-
-  let update: Record<string, any>;
-  try { update = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
-
-  const message = update.message ?? update.edited_message;
-  const chatId = message?.chat?.id;
-  const text = typeof message?.text === "string" ? message.text : "";
-  if (!chatId || !text) return json({ ok: true, ignored: true });
-
-  let reply: string;
-  let replyMarkup: Record<string, unknown> | undefined;
-  switch (commandOf(text)) {
-    case "/start":
-      reply = "МАМЧКИН & ПАПЧКИН ❤️\n\nСемейная игра. Общие воспоминания. Ваша история.";
-      replyMarkup = { inline_keyboard: [[{ text: "Открыть Мамчкин & Папчкин ❤️", web_app: { url: WEB_APP_URL } }]] };
-      break;
-    case "/help":
-      reply = "МАМЧКИН & ПАПЧКИН ❤️\n\nЧтобы открыть главное меню, отправьте /start. Настройки языка находятся внутри приложения. Личные заметки и медиафайлы остаются на вашем устройстве.";
-      break;
-    case "/about":
-      reply = "МАМЧКИН & ПАПЧКИН — семейная игра, дополнительные колоды и интерактивная книга воспоминаний. ❤️";
-      break;
-    case "/language":
-      reply = "Выбор языка доступен в настройках приложения.";
-      break;
-    case "/privacy":
-      reply = "Конфиденциальность ❤️\n\nФото, видео, аудио, заметки и семейные книги хранятся локально на устройстве. Бот не принимает и не сохраняет личные книги или вложения. Сообщения с командами обрабатываются для ответа бота.";
-      break;
-    default:
-      reply = "Чтобы начать, отправьте /start. ❤️";
-  }
-
-  try {
-    await telegram("sendMessage", { chat_id: chatId, text: reply, ...(replyMarkup ? { reply_markup: replyMarkup } : {}) });
-    return json({ ok: true });
-  } catch {
-    return json({ error: "Could not send Telegram reply" }, 502);
-  }
+Deno.serve(async(req:Request)=>{
+ const origin=req.headers.get("origin")??"";
+ if(req.method==="GET")return json({service:"mamchkin-papchkin-telegram-bot",configured:Boolean(BOT_TOKEN&&WEBHOOK_SECRET),telegram_file_delivery:true,persistent_personal_media_storage:false,cloud_archive:false});
+ if(req.method==="OPTIONS"){if(origin!==WEB_APP_ORIGIN)return new Response(null,{status:403});return new Response(null,{status:204,headers:{"access-control-allow-origin":WEB_APP_ORIGIN,"access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"content-type","access-control-max-age":"600","vary":"Origin"}});}
+ if(req.method!=="POST")return json({error:"Method not allowed"},405);
+ if(!BOT_TOKEN||!WEBHOOK_SECRET)return json({error:"Bot secrets are not configured"},503);
+ const contentType=req.headers.get("content-type")??"";
+ if(contentType.toLowerCase().startsWith("multipart/form-data"))return await sendUserFile(req);
+ const setupKey=req.headers.get("x-setup-key")??"";
+ if(safeEqual(setupKey,WEBHOOK_SECRET)){try{const result=await telegram("setWebhook",{url:FUNCTION_URL,secret_token:WEBHOOK_SECRET,allowed_updates:["message","edited_message"],drop_pending_updates:false});return json({ok:true,webhook:result.result});}catch{return json({error:"Telegram webhook setup failed. Check bot token and secret format."},502);}}
+ const suppliedSecret=req.headers.get("x-telegram-bot-api-secret-token")??"";
+ if(!safeEqual(suppliedSecret,WEBHOOK_SECRET))return json({error:"Unauthorized"},401);
+ let update:Record<string,any>;try{update=await req.json();}catch{return json({error:"Invalid JSON"},400);}
+ const message=update.message??update.edited_message,chatId=message?.chat?.id,text=typeof message?.text==="string"?message.text:"";
+ if(!chatId||!text)return json({ok:true,ignored:true});
+ let reply:string;let replyMarkup:Record<string,unknown>|undefined;
+ switch(commandOf(text)){
+  case "/start":reply="МАМЧКИН & ПАПЧКИН ❤️\n\nСемейная игра. Общие воспоминания. Ваша история.";replyMarkup={inline_keyboard:[[{text:"Открыть Мамчкин & Папчкин ❤️",web_app:{url:WEB_APP_URL}}]]};break;
+  case "/help":reply="МАМЧКИН & ПАПЧКИН ❤️\n\nЧтобы открыть главное меню, отправьте /start. Настройки языка находятся внутри приложения. Книги и VIP-карточки можно отправить в этот чат после подтверждения. Личные материалы передаются только по вашему действию.";break;
+  case "/about":reply="МАМЧКИН & ПАПЧКИН — семейная игра, дополнительные колоды и интерактивная книга воспоминаний. ❤️";break;
+  case "/language":reply="Выбор языка доступен в настройках приложения.";break;
+  case "/privacy":reply="Конфиденциальность ❤️\n\nЗаметки, фото, видео и аудио по умолчанию хранятся на устройстве. При экспорте выбранная книга или VIP-карточка по подтверждению отправляется через Supabase транзитом в этот чат. Supabase не сохраняет копию в Storage или базе данных; Telegram получает и хранит отправленный документ в чате.";break;
+  default:reply="Чтобы начать, отправьте /start. ❤️";
+ }
+ try{await telegram("sendMessage",{chat_id:chatId,text:reply,...(replyMarkup?{reply_markup:replyMarkup}:{})});return json({ok:true});}catch{return json({error:"Could not send Telegram reply"},502);}
 });
