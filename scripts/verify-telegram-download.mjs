@@ -49,7 +49,9 @@ assert.ok(!linkClicked && !linkAppended, 'Telegram must not create a broken manu
 assert.equal(createdLinks.length, 0, 'No fallback link should be created for Telegram');
 assert.equal(events[0]?.type, 'mp-download-unavailable', 'The UI must explain the unsupported Telegram path');
 assert.equal(events[0].detail.telegramMiniApp, true);
-assert.match(events[0].detail.message, /не является ссылкой для внешнего браузера/);
+assert.match(events[0].detail.message, /принимает только HTTPS-ссылку/);
+assert.match(events[0].detail.message, /не загружаются на сервер/);
+assert.doesNotMatch(events[0].detail.message, /обычный браузер Android и повторить экспорт/);
 assert.match(events[0].detail.diagnostics, /telegram-download:unavailable/);
 
 const pluginSource = await readFile(new URL('../android/app/src/main/java/ru/mamchkinpapchkin/app/DocumentSaverPlugin.java', import.meta.url), 'utf8');
