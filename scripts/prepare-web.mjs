@@ -27,6 +27,7 @@ const files = [
   'icon-512.png',
   'icon-maskable-512.png',
   'privacy.html',
+  'android.html',
   'agreement.html',
   'sw.js',
   'OFL-Cormorant-Garamond.txt'

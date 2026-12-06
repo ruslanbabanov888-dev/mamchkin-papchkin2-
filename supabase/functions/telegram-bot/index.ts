@@ -28,6 +28,49 @@ async function telegram(method:string,payload:Record<string,unknown>){const resp
 async function registerBotCommands(){if(!BOT_TOKEN)return;try{await telegram("setMyCommands",{commands:[{command:"start",description:"Открыть главное меню"},{command:"help",description:"Помощь по боту"},{command:"about",description:"О проекте"},{command:"language",description:"Выбрать язык"},{command:"privacy",description:"Конфиденциальность"}]});}catch(error){console.error("Telegram command registration failed",error);}}
 await registerBotCommands();
 function commandOf(text:string):string{const first=text.trim().split(/\s+/,1)[0]??"";return first.split("@",1)[0].toLowerCase();}
+const DOWNLOAD_TTL_SECONDS=10*60;
+function base64Url(value:string):string{
+ const bytes=new TextEncoder().encode(value);let binary="";
+ for(const byte of bytes)binary+=String.fromCharCode(byte);
+ return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+}
+function fromBase64Url(value:string):string{
+ const normalized=value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4);
+ const binary=atob(normalized);const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+ return new TextDecoder().decode(bytes);
+}
+async function createDownloadToken(fileId:string,name:string,userId:number):Promise<string>{
+ const payload=base64Url(JSON.stringify({fileId,name,userId,exp:Math.floor(Date.now()/1000)+DOWNLOAD_TTL_SECONDS}));
+ const signatureBytes=await hmacSha256(new TextEncoder().encode(BOT_TOKEN),payload);
+ const signature=base64Url(Array.from(signatureBytes,b=>String.fromCharCode(b)).join(""));
+ return payload+"."+signature;
+}
+async function readDownloadToken(token:string):Promise<{fileId:string,name:string,userId:number}|null>{
+ try{
+  const parts=token.split(".");if(parts.length!==2)return null;
+  const bytes=await hmacSha256(new TextEncoder().encode(BOT_TOKEN),parts[0]);
+  const expected=base64Url(Array.from(bytes,b=>String.fromCharCode(b)).join(""));
+  if(!safeEqual(expected,parts[1]))return null;
+  const data=JSON.parse(fromBase64Url(parts[0]));const now=Math.floor(Date.now()/1000);
+  if(typeof data.fileId!=="string"||!data.fileId||data.fileId.length>512||
+     typeof data.name!=="string"||!data.name.toLowerCase().endsWith(".html")||
+     !Number.isSafeInteger(data.userId)||data.userId<=0||
+     !Number.isInteger(data.exp)||data.exp<now||data.exp>now+DOWNLOAD_TTL_SECONDS+60)return null;
+  return {fileId:data.fileId,name:data.name,userId:data.userId};
+ }catch{return null;}
+}
+async function serveBrowserDownload(token:string):Promise<Response>{
+ const data=await readDownloadToken(token);
+ if(!data)return new Response("This download link has expired or is invalid.",{status:410,headers:{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"}});
+ try{
+  const file=await telegram("getFile",{file_id:data.fileId});const path=file.result?.file_path;
+  if(typeof path!=="string"||!path||path.includes(".."))throw new Error("Telegram file path unavailable");
+  const source=await fetch("https://api.telegram.org/file/bot"+BOT_TOKEN+"/"+path);
+  if(!source.ok||!source.body)throw new Error("Telegram file download failed");
+  const filename=encodeURIComponent(data.name).replace(/['()*]/g,c=>"%"+c.charCodeAt(0).toString(16).toUpperCase());
+  return new Response(source.body,{status:200,headers:{"content-type":"text/html; charset=utf-8","content-disposition":"attachment; filename*=UTF-8''"+filename,"cache-control":"no-store, max-age=0","x-content-type-options":"nosniff"}});
+ }catch(error){console.error("Browser book download failed",error);return new Response("The book could not be downloaded. Return to the app and request a new link.",{status:502,headers:{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"}});}
+}
 async function sendUserFile(req:Request):Promise<Response>{
  const origin=req.headers.get("origin")??"";
  if(origin!==WEB_APP_ORIGIN)return json({error:"origin_not_allowed"},403);
@@ -41,18 +84,19 @@ async function sendUserFile(req:Request):Promise<Response>{
  if(!(document instanceof File)||!document.size)return json({error:"missing_file"},400,origin);
  if(document.size>MAX_FILE_BYTES)return json({error:"file_too_large"},413,origin);
  const name=document.name.replace(/[\\/\r\n\0]/g,"-").slice(0,120)||"export";
- const isBook=purpose==="book"&&name.toLowerCase().endsWith(".html")&&document.type==="text/html";
+ const isBook=(purpose==="book"||purpose==="browser-book")&&name.toLowerCase().endsWith(".html")&&document.type==="text/html";
+ const isBrowserBook=purpose==="browser-book"&&isBook;
  const isVip=purpose==="vip-card"&&name.toLowerCase().endsWith(".png")&&document.type==="image/png";
  if(!isBook&&!isVip)return json({error:"unsupported_file_type"},415,origin);
  const telegramForm=new FormData();
  telegramForm.set("chat_id",String(user.id));
  telegramForm.set("caption",isVip?"VIP-карточка · Мамчкин & Папчкин":"Готовая семейная книга · Мамчкин & Папчкин");
  telegramForm.set("document",new File([document],name,{type:document.type}));
- try{const response=await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`,{method:"POST",body:telegramForm});const result=await response.json();if(!response.ok||!result.ok)return json({error:"telegram_delivery_failed"},502,origin);return json({ok:true,message_id:result.result?.message_id??null},200,origin);}catch{return json({error:"telegram_delivery_failed"},502,origin);}
+ try{const response=await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`,{method:"POST",body:telegramForm});const result=await response.json();if(!response.ok||!result.ok)return json({error:"telegram_delivery_failed"},502,origin);if(isBrowserBook){const fileId=result.result?.document?.file_id;if(typeof fileId!=="string"||!fileId)return json({error:"telegram_file_id_missing"},502,origin);const token=await createDownloadToken(fileId,name,user.id);return json({ok:true,message_id:result.result?.message_id??null,download_url:FUNCTION_URL+"?download="+encodeURIComponent(token),expires_in:DOWNLOAD_TTL_SECONDS},200,origin);}return json({ok:true,message_id:result.result?.message_id??null},200,origin);}catch{return json({error:"telegram_delivery_failed"},502,origin);}
 }
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin")??"";
- if(req.method==="GET")return json({service:"mamchkin-papchkin-telegram-bot",configured:Boolean(BOT_TOKEN&&WEBHOOK_SECRET),telegram_file_delivery:true,persistent_personal_media_storage:false,cloud_archive:false});
+ if(req.method==="GET"){const token=new URL(req.url).searchParams.get("download");if(token)return await serveBrowserDownload(token);return json({service:"mamchkin-papchkin-telegram-bot",configured:Boolean(BOT_TOKEN&&WEBHOOK_SECRET),telegram_file_delivery:true,temporary_browser_download:true,download_link_ttl_seconds:DOWNLOAD_TTL_SECONDS,persistent_personal_media_storage:false,cloud_archive:false});}
  if(req.method==="OPTIONS"){if(origin!==WEB_APP_ORIGIN)return new Response(null,{status:403});return new Response(null,{status:204,headers:{"access-control-allow-origin":WEB_APP_ORIGIN,"access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"content-type","access-control-max-age":"600","vary":"Origin"}});}
  if(req.method!=="POST")return json({error:"Method not allowed"},405);
  if(!BOT_TOKEN||!WEBHOOK_SECRET)return json({error:"Bot secrets are not configured"},503);
@@ -71,7 +115,7 @@ Deno.serve(async(req:Request)=>{
   case "/help":reply="МАМЧКИН & ПАПЧКИН ❤️\n\nЧтобы открыть главное меню, отправьте /start. Настройки языка находятся внутри приложения. Книги и VIP-карточки можно отправить в этот чат после подтверждения. Личные материалы передаются только по вашему действию.";break;
   case "/about":reply="МАМЧКИН & ПАПЧКИН — семейная игра, дополнительные колоды и интерактивная книга воспоминаний. ❤️";break;
   case "/language":reply="Выбор языка доступен в настройках приложения.";break;
-  case "/privacy":reply="Конфиденциальность ❤️\n\nЗаметки, фото, видео и аудио по умолчанию хранятся на устройстве. При экспорте выбранная книга или VIP-карточка по подтверждению отправляется через Supabase транзитом в этот чат. Supabase не сохраняет копию в Storage или базе данных; Telegram получает и хранит отправленный документ в чате.";break;
+  case "/privacy":reply="Конфиденциальность ❤️\n\nЗаметки, фото, видео и аудио по умолчанию хранятся на устройстве. При экспорте выбранная книга или VIP-карточка по подтверждению отправляется через Supabase транзитом в этот чат. Supabase не сохраняет копию в Storage или базе данных; Telegram получает и хранит отправленный документ в чате. Для открытия книги в Safari приложение может создать временную ссылку на файл Telegram, действующую 10 минут; отдельная копия в Supabase не создаётся.";break;
   default:reply="Чтобы начать, отправьте /start. ❤️";
  }
  try{await telegram("sendMessage",{chat_id:chatId,text:reply,...(replyMarkup?{reply_markup:replyMarkup}:{})});return json({ok:true});}catch{return json({error:"Could not send Telegram reply"},502);}
