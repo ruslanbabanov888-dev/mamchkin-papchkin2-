@@ -30,7 +30,7 @@ assert.ok(edge.includes('verifyTelegramInitData')&&edge.includes('sendDocument')
 assert.ok(edge.includes('persistent_personal_media_storage:false')&&edge.includes('cloud_archive:false'));
 assert.ok(!edge.includes('.storage.from(')&&!edge.includes('.insert('));
 const calls=[];let handler;const token='123456:TEST_TOKEN';
-const sandbox={Deno:{env:{get:k=>k==='TELEGRAM_BOT_TOKEN'?token:k==='TELEGRAM_WEBHOOK_SECRET'?'test-secret':''},serve:f=>{handler=f}},TextEncoder,TextDecoder,URLSearchParams,Request,Response,FormData,File,Blob,crypto:webcrypto,Date,Math,JSON,String,Number,Array,Error,Uint8Array,Promise,console:{log(){},error(){}},btoa,atob,fetch:async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify({ok:true,result:{message_id:77,document:{file_id:'test-file-id'}}}));}};
+const sandbox={Deno:{env:{get:k=>k==='TELEGRAM_BOT_TOKEN'?token:k==='TELEGRAM_WEBHOOK_SECRET'?'test-secret':''},serve:f=>{handler=f}},TextEncoder,TextDecoder,URL,URLSearchParams,Request,Response,FormData,File,Blob,crypto:webcrypto,Date,Math,JSON,String,Number,Array,Error,Uint8Array,Promise,console:{log(){},error(){}},btoa,atob,fetch:async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify({ok:true,result:{message_id:77,document:{file_id:'test-file-id'}}}));}};
 const compiled=await transform(edge.replace(/^import .*;\s*/m,''),{loader:'ts',target:'es2022'});
 await runInNewContext('(async()=>{'+compiled.code+'})()',sandbox);
 assert.equal(typeof handler,'function');
