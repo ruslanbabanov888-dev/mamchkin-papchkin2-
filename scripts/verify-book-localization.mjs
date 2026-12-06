@@ -94,6 +94,6 @@ language = 'ru';
 const russian = window.MPBookViewer.decorate('<html><head><title>Маленькая большая история</title></head><body></body></html>', { title: 'Маленькая большая история' });
 assert.ok(russian.includes('lang="ru"') && russian.includes('СЕМЕЙНАЯ КНИГА') && russian.includes('Содержание'), 'Russian book UI must remain Russian');
 
-assert.ok(sw.includes('mamchkin-papchkin-v13') && sw.includes("'addon-i18n.js'"), 'Updated translations must be cached for offline use');
+assert.ok(sw.includes('mamchkin-papchkin-v14') && sw.includes("'addon-i18n.js'"), 'Updated translations must be cached for offline use');
 assert.ok(prepare.includes("'addon-i18n.js'"), 'Android WebView package must include the memory-card translation bundle');
 console.log('Book localization verification passed: all 40 stories and themes, family and notes books, contents, controls, offline assets and user-authored text preservation.');
