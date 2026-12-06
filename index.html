@@ -1321,13 +1321,38 @@ mpMediaRefresh();
    const safeName=(currentTitle||t('Маленькая-большая-история','Our-little-big-story')).replace(/[^а-яёa-z0-9._-]+/gi,'-').slice(0,80)+'.html';
    try{
     if(window.MPTelegramFileDelivery?.isTelegram?.()){
-     toast(t('Подтвердите отправку книги в Telegram…','Confirm sending the book to Telegram…'));
-     const approved=await window.MPTelegramFileDelivery.confirmNextTransfer(safeName);
-     if(!approved)return;
-    }else toast(t('Готовим файл семейной книги…','Preparing the family book file…'));
+     const choice=await new Promise(resolve=>{
+      const veil=document.createElement('div');veil.style.cssText='position:fixed;inset:0;z-index:3000001;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px';
+      const card=document.createElement('div');card.style.cssText='width:100%;max-width:440px;background:#faf5ea;color:#24201a;border:1px solid #c49a5c;border-radius:18px;padding:20px;font:15px/1.5 Arial,sans-serif';
+      const heading=document.createElement('h3');heading.textContent=t('Где открыть семейную книгу?','Where would you like to open your family book?');heading.style.cssText='margin:0 0 8px;color:#5a3f1b';card.appendChild(heading);
+      const intro=document.createElement('p');intro.textContent=t('Выберите устройство. Для iPhone подготовим временную ссылку и откроем её в браузере.','Choose your device. For iPhone, we will prepare a temporary link and open it in your browser.');intro.style.cssText='margin:0 0 14px';card.appendChild(intro);
+      const addChoice=(label,description,value)=>{const button=document.createElement('button');button.type='button';button.style.cssText='display:block;width:100%;text-align:left;margin:9px 0;padding:13px;border:1px solid #c49a5c;border-radius:12px;background:#fff;color:#2a241b;font-weight:700';const strong=document.createElement('span');strong.textContent=label;const small=document.createElement('small');small.textContent=description;small.style.cssText='display:block;margin-top:3px;font-weight:400;color:#655b4c';button.append(strong,small);button.addEventListener('click',()=>{veil.remove();resolve(value)});card.appendChild(button)};
+      addChoice(t('🍎 iPhone / iPad — открыть в Safari','🍎 iPhone / iPad — open in Safari'),t('Скачать готовую HTML-книгу через браузер','Download the finished HTML book through your browser'),'ios');
+      addChoice(t('🤖 Android — приложение Mamchkin & Papchkin','🤖 Android — Mamchkin & Papchkin app'),t('Открыть страницу загрузки Android-приложения','Open the Android app download page'),'android');
+      const cancel=document.createElement('button');cancel.type='button';cancel.textContent=t('Отмена','Cancel');cancel.style.cssText='display:block;width:100%;margin-top:8px;padding:10px;border:0;background:transparent;color:#6b5a3a';cancel.addEventListener('click',()=>{veil.remove();resolve(null)});card.appendChild(cancel);
+      veil.addEventListener('click',event=>{if(event.target===veil){veil.remove();resolve(null)}});veil.appendChild(card);document.body.appendChild(veil);
+     });
+     if(!choice)return;
+     if(choice==='android'){window.Telegram.WebApp.openLink('https://github.com/ruslanbabanov888-dev/mamchkin-papchkin2-/releases/latest');return;}
+     toast(t('Готовим книгу для открытия в Safari…','Preparing the book for Safari…'));
+     if(!window.MPBookExport?.createStandaloneHtml)throw new Error(t('Модуль подготовки книги не загружен. Обновите приложение.','The book export module did not load. Update the app.'));
+     if(!window.MPTelegramFileDelivery?.sendBookToSafari)throw new Error(t('Передача книги в браузер пока недоступна. Обновите приложение.','Browser book transfer is unavailable. Update the app.'));
+     const standalone=await window.MPBookExport.createStandaloneHtml(renderDoc());
+     const result=await window.MPTelegramFileDelivery.sendBookToSafari(standalone,safeName);
+     if(result?.cancelled)return;
+     if(result?.method!=='telegram-browser-link'||!result.downloadUrl)throw new Error(t('Не удалось подготовить ссылку для браузера.','Could not prepare the browser download link.'));
+     try{
+      if(typeof window.Telegram.WebApp.openLink==='function')window.Telegram.WebApp.openLink(result.downloadUrl);
+      else throw new Error('Telegram openLink is unavailable');
+      toast(t('Ссылка открыта во внешнем браузере. Скачивание начнётся там.','The link was opened in your external browser. The download will start there.'));
+     }catch(openError){
+      mpDownloadHelp({title:t('Книга готова для Safari','Your book is ready for Safari'),message:t('Нажмите ссылку, чтобы скачать HTML-книгу. Ссылка действует 10 минут.','Tap the link to download your HTML book. The link expires in 10 minutes.'),url:result.downloadUrl,name:safeName,diagnostics:'Temporary Telegram file link · expires in 10 minutes',telegramMiniApp:true});
+     }
+     return;
+    }
+    toast(t('Готовим файл семейной книги…','Preparing the family book file…'));
     if(!window.MPBookExport?.createStandaloneHtml)throw new Error(t('Модуль подготовки книги не загружен. Обновите приложение.','The book export module did not load. Update the app.'));
     if(!window.MPPrinter?.saveBlob)throw new Error(t('Функция сохранения файлов недоступна. Обновите приложение.','File export is unavailable. Update the app.'));
-    toast(t('Собираем автономный файл книги…','Building the standalone book file…'));
     const standalone=await window.MPBookExport.createStandaloneHtml(renderDoc());
     const result=await window.MPPrinter.saveBlob(standalone,safeName,'text/html');
     if(result?.cancelled)return;
