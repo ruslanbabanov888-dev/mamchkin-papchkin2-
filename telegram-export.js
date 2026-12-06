@@ -146,7 +146,7 @@
     if(!(blob instanceof Blob)||!blob.size)throw new TypeError('Expected a non-empty VIP image');
     const fileName=name||'VIP-card.png',fileType=mime||blob.type||'image/png';
     if(fileType!=='image/png')return original.shareBlob(blob,name,mime);
-    const target=await chooseVipShareTarget();
+    const target=await window.MPTelegramFileDelivery.chooseVipShareTarget();
     if(!target)return {cancelled:true,method:'vip-share-cancelled'};
     if(isTelegram()){
       const result=await sendToBot(blob,fileName,fileType,'vip-card');
