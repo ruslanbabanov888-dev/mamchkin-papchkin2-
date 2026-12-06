@@ -1,70 +1,56 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
+import { Blob, File } from 'node:buffer';
+import { webcrypto } from 'node:crypto';
 import { transform } from 'esbuild';
-
-const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const edgeSource = await read('../supabase/functions/telegram-bot/index.ts');
-const html = await read('../index.html');
-const prepare = await read('./prepare-web.mjs');
-const serviceWorker = await read('../sw.js');
-const privacy = await read('../privacy.html');
-const packageJson = JSON.parse(await read('../package.json'));
-
-assert.ok(!html.includes('telegram-archive.js'), 'App must not load the old archive client');
-assert.ok(!prepare.includes('telegram-archive.js'), 'Android web build must not package the old archive client');
-assert.ok(!serviceWorker.includes('telegram-archive.js'), 'Service worker must not cache the old archive client');
-assert.ok(!privacy.includes('Сохранить в Telegram') && !privacy.includes('резервная копия в Telegram'), 'Privacy policy must not describe the removed archive');
-assert.ok(packageJson.scripts.verify.includes('verify-telegram-bot.mjs'), 'Full verification must run Telegram bot tests');
-assert.ok(!packageJson.scripts.verify.includes('verify-telegram-archive.mjs'), 'Full verification must not run obsolete archive tests');
-assert.ok(!edgeSource.includes('sendDocument') && !edgeSource.includes('saveFamilyBook'), 'Bot backend must not contain a family-book upload path');
-assert.ok(edgeSource.includes('archive_backup: false') && edgeSource.includes('personal_media_upload: false'), 'Health endpoint must explicitly report archive and personal media uploads disabled');
-
-const requests = [];
-let handler;
-const sandbox = {
-  Deno: {
-    env: { get: key => key === 'TELEGRAM_BOT_TOKEN' ? '123456:TEST_TOKEN' : key === 'TELEGRAM_WEBHOOK_SECRET' ? 'test-webhook-secret' : '' },
-    serve: fn => { handler = fn; }
-  },
-  TextEncoder, Request, Response, URLSearchParams, JSON, String, Number, Math, Array, Error,
-  console: { log() {}, error() {} },
-  fetch: async (url, options) => {
-    requests.push({ url, options });
-    return new Response(JSON.stringify({ ok: true, result: true }), { status: 200 });
-  }
-};
-const transpiled = await transform(edgeSource.replace(/^import .*;\s*/m, ''), { loader: 'ts', target: 'es2022' });
-await runInNewContext('(async () => { ' + transpiled.code + ' })()', sandbox);
-assert.equal(typeof handler, 'function', 'Edge Function request handler must be registered');
-
-const health = await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot'));
-const healthData = await health.json();
-assert.equal(healthData.archive_backup, false);
-assert.equal(healthData.personal_media_upload, false);
-
-const archiveForm = new FormData();
-archiveForm.set('action', 'save_family_book');
-archiveForm.set('document', new Blob(['private family book'], { type: 'text/html' }), 'Family.html');
-const deniedUpload = await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot', {
-  method: 'POST', headers: { 'content-type': 'multipart/form-data; boundary=unused' }, body: archiveForm
-}));
-assert.equal(deniedUpload.status, 410, 'Legacy multipart archive uploads must be rejected');
-assert.equal((await deniedUpload.json()).error, 'archive_disabled');
-assert.equal(requests.some(item => item.url.endsWith('/sendDocument')), false, 'Bot must never forward family books or media');
-
-const webhook = async command => handler(new Request('https://project.supabase.co/functions/v1/telegram-bot', {
-  method: 'POST',
-  headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': 'test-webhook-secret' },
-  body: JSON.stringify({ message: { chat: { id: 987654321 }, text: command } })
-}));
-for (const command of ['/start', '/help', '/about', '/language', '/privacy']) {
-  const response = await webhook(command);
-  assert.equal(response.status, 200, command + ' must be handled');
+const read=p=>readFile(new URL(p,import.meta.url),'utf8');
+const edge=await read('../supabase/functions/telegram-bot/index.ts');
+const client=await read('../telegram-export.js');
+const html=await read('../index.html');
+const prepare=await read('./prepare-web.mjs');
+const sw=await read('../sw.js');
+const privacy=await read('../privacy.html');
+assert.ok(html.includes('<script src="telegram-export.js"></script>'));
+assert.ok(prepare.includes("'telegram-export.js'"));
+assert.ok(sw.includes("'telegram-export.js'"));
+assert.ok(privacy.includes('временно обработает файл для пересылки')&&privacy.includes('Telegram получает документ'));
+assert.ok(edge.includes('verifyTelegramInitData')&&edge.includes('sendDocument'));
+assert.ok(edge.includes('persistent_personal_media_storage:false')&&edge.includes('cloud_archive:false'));
+assert.ok(!edge.includes('.storage.from(')&&!edge.includes('.insert('));
+const calls=[];let handler;const token='123456:TEST_TOKEN';
+const sandbox={Deno:{env:{get:k=>k==='TELEGRAM_BOT_TOKEN'?token:k==='TELEGRAM_WEBHOOK_SECRET'?'test-secret':''},serve:f=>{handler=f}},TextEncoder,TextDecoder,URLSearchParams,Request,Response,FormData,File,Blob,crypto:webcrypto,Date,Math,JSON,String,Number,Array,Error,Uint8Array,Promise,console:{log(){},error(){}},fetch:async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify({ok:true,result:{message_id:77}}));}};
+const compiled=await transform(edge.replace(/^import .*;\s*/m,''),{loader:'ts',target:'es2022'});
+await runInNewContext('(async()=>{'+compiled.code+'})()',sandbox);
+assert.equal(typeof handler,'function');
+const health=await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot'));
+const status=await health.json();assert.equal(status.telegram_file_delivery,true);assert.equal(status.persistent_personal_media_storage,false);assert.equal(status.cloud_archive,false);
+async function signedInitData(){
+ const params=new URLSearchParams({auth_date:String(Math.floor(Date.now()/1000)),query_id:'test-query',user:JSON.stringify({id:987654321,first_name:'Test'})});
+ const entries=Array.from(params.entries()).sort(([a],[b])=>a.localeCompare(b)),check=entries.map(([k,v])=>k+'='+v).join('\n');
+ const hmac=async(keyBytes,value)=>{const key=await webcrypto.subtle.importKey('raw',keyBytes,{name:'HMAC',hash:'SHA-256'},false,['sign']);return new Uint8Array(await webcrypto.subtle.sign('HMAC',key,new TextEncoder().encode(value)))};
+ const secret=await hmac(new TextEncoder().encode('WebAppData'),token),hash=Array.from(await hmac(secret,check),b=>b.toString(16).padStart(2,'0')).join('');params.set('hash',hash);return params.toString();
 }
-const sentMessages = requests.filter(item => item.url.endsWith('/sendMessage')).map(item => JSON.parse(item.options.body));
-assert.equal(sentMessages.length, 5);
-assert.ok(sentMessages[0].reply_markup.inline_keyboard[0][0].web_app.url.includes('mamchkin-papchkin2-'), '/start must keep the Mini App launch button');
-assert.ok(!sentMessages.some(item => /Сохранить в Telegram|резервн.{0,20}копи/i.test(item.text)), 'Bot replies must not advertise cloud archives');
-
-console.log('Telegram bot verification passed: bot commands and Mini App launch preserved; family-book uploads rejected.');
+const initData=await signedInitData(),form=new FormData();form.set('action','send_file');form.set('initData',initData);form.set('purpose','book');form.set('document',new File(['<html>private family book</html>'],'Family.html',{type:'text/html'}));
+const delivered=await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot',{method:'POST',headers:{origin:'https://ruslanbabanov888-dev.github.io'},body:form}));
+assert.equal(delivered.status,200);assert.equal((await delivered.json()).ok,true);
+const docs=calls.filter(c=>String(c.url).endsWith('/sendDocument'));assert.equal(docs.length,1);assert.equal(docs[0].options.body.get('chat_id'),'987654321');assert.equal(docs[0].options.body.get('document').name,'Family.html');
+const bad=new FormData();bad.set('action','send_file');bad.set('initData','user=%7B%22id%22%3A987654321%7D&hash=bad');bad.set('purpose','book');bad.set('document',new File(['x'],'bad.html',{type:'text/html'}));
+const rejected=await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot',{method:'POST',headers:{origin:'https://ruslanbabanov888-dev.github.io'},body:bad}));assert.equal(rejected.status,401);
+const wrong=await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot',{method:'POST',headers:{origin:'https://evil.example','content-type':'multipart/form-data; boundary=unused'},body:'x'}));assert.equal(wrong.status,403);
+const webhook=async command=>handler(new Request('https://project.supabase.co/functions/v1/telegram-bot',{method:'POST',headers:{'content-type':'application/json','x-telegram-bot-api-secret-token':'test-secret'},body:JSON.stringify({message:{chat:{id:987654321},text:command}})}));
+for(const cmd of ['/start','/help','/about','/language','/privacy'])assert.equal((await webhook(cmd)).status,200,cmd);
+const messages=calls.filter(c=>String(c.url).endsWith('/sendMessage')).map(c=>JSON.parse(c.options.body));assert.equal(messages.length,5);assert.ok(messages[0].reply_markup.inline_keyboard[0][0].web_app.url.includes('mamchkin-papchkin2-'));assert.ok(messages[1].text.includes('VIP-карточки'));assert.ok(messages[4].text.includes('Supabase')&&messages[4].text.includes('Telegram'));
+const events=[],requests=[];let confirmCalls=0;
+const printer={saveBlob:async()=>({saved:true,method:'native'}),saveHtml:async()=>({saved:true,method:'native'}),shareBlob:async()=>({shared:true,method:'native'})};
+const clientWindow={MPPrinter:printer,Telegram:{WebApp:{platform:'android',initData:'signed-test',showConfirm:(message,cb)=>{confirmCalls++;events.push(message);cb(true)}}},MPI18n:{getLanguage:()=> 'ru'},dispatchEvent(){}};
+const clientSandbox={window:clientWindow,location:{search:'?tgWebAppVersion=9.0&tgWebAppPlatform=android',hash:''},navigator:{},Blob,File,FormData,fetch:async(url,opts)=>{requests.push({url,opts});return new Response(JSON.stringify({ok:true,message_id:88}),{status:200})},DOMParser:class{parseFromString(value){return{documentElement:{outerHTML:value},querySelectorAll:()=>[]}}},TextEncoder,Promise,String,Error,TypeError};
+runInNewContext(client,clientSandbox);
+const png=new Blob(['vip image'],{type:'image/png'});const saved=await printer.saveBlob(png,'VIP-1.png','image/png');assert.equal(saved.method,'telegram-bot');assert.equal(saved.delivered,true);
+const shared=await printer.shareBlob(png,'VIP-2.png','image/png');assert.equal(shared.method,'telegram-bot');
+const book=await printer.saveHtml('<html><body>book</body></html>','Family.html');assert.equal(book.method,'telegram-bot');assert.equal(confirmCalls,3);assert.equal(requests.length,3);
+clientWindow.Telegram.WebApp.showConfirm=(message,cb)=>cb(false);const cancelled=await printer.saveBlob(png,'VIP-cancel.png','image/png');assert.equal(cancelled.cancelled,true);assert.equal(requests.length,3);
+const nativeWindow={MPPrinter:{...printer,saveBlob:async()=>({saved:true,method:'native'})},Capacitor:{isNativePlatform:()=>true},Telegram:clientWindow.Telegram};
+runInNewContext(client,{window:nativeWindow,location:{search:'',hash:''},navigator:{},Blob,File,FormData,fetch:async()=>{throw new Error('Native APK must not use Telegram endpoint')},DOMParser:clientSandbox.DOMParser,TextEncoder,Promise,String,Error,TypeError});
+const native=await nativeWindow.MPPrinter.saveBlob(png,'native.png','image/png');assert.equal(native.method,'native');
+console.log('Telegram export verification passed: signed initData, opt-in file transfer, HTML/PNG routing, no persistent archive, Android remains local, bot commands preserved.');
