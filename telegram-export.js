@@ -52,7 +52,7 @@
     if(approved)approvedFileName=String(fileName||'');
     return approved;
   }
-  async function sendToBot(blob,fileName,mimeType){
+  async function sendToBot(blob,fileName,mimeType,purposeOverride){
     stage('file:validate',fileName);
     if(!(blob instanceof Blob)||!blob.size)throw new TypeError('Expected a non-empty export file');
     if(blob.size>20*1024*1024)throw new Error(language()?'The file is larger than the 20 MB Telegram export limit.':'Файл превышает лимит отправки 20 МБ.');
@@ -66,7 +66,7 @@
     const form=new FormData();
     form.append('action','send_file');
     form.append('initData',initData);
-    form.append('purpose',mimeType==='image/png'?'vip-card':'book');
+    form.append('purpose',purposeOverride||(mimeType==='image/png'?'vip-card':'book'));
     form.append('document',file,safeName);
     stage('upload:started',safeName+' · '+blob.size+' bytes');
     const controller=typeof AbortController==='function'?new AbortController():null;
@@ -86,13 +86,23 @@
       throw new Error(language()?'The bot could not deliver the file. Make sure you have opened a chat with the bot and try again.':'Бот не смог доставить файл. Убедитесь, что вы открывали чат с ботом, и попробуйте ещё раз.');
     }
     stage('upload:delivered',payload.message_id||'');
+    if(purposeOverride==='browser-book'&&typeof payload.download_url==='string')return {saved:false,delivered:true,method:'telegram-browser-link',name:safeName,messageId:payload.message_id||null,downloadUrl:payload.download_url,expiresIn:Number(payload.expires_in)||600};
     return {saved:true,shared:true,delivered:true,method:'telegram-bot',name:safeName,messageId:payload.message_id||null};
+  }
+  async function sendBookToSafari(blob,fileName){
+    if(!isTelegram())throw new Error(language()?'Open this action from the Telegram Mini App.':'Откройте эту функцию из приложения Telegram.');
+    const wa=window.Telegram?.WebApp;
+    if(!String(wa?.initData||''))throw new Error(language()?'Telegram launch data is missing. Reopen the Mini App from the bot.':'Нет данных запуска Telegram. Повторно откройте приложение через бота.');
+    const safeName=String(fileName||'Family-Book.html');
+    if(!await confirmTransfer(safeName))return {cancelled:true,method:'telegram-transfer-cancelled'};
+    approvedFileName=safeName;
+    return sendToBot(blob,safeName,'text/html','browser-book');
   }
   if(!window.MPPrinter||!original.saveBlob||!original.saveHtml||!original.shareBlob){
     stage('bridge:unavailable','MPPrinter is missing one or more export methods');
     return;
   }
-  window.MPTelegramFileDelivery={sendToBot,isTelegram,confirmNextTransfer};
+  window.MPTelegramFileDelivery={sendToBot,isTelegram,confirmNextTransfer,sendBookToSafari};
   window.MPPrinter.saveBlob=async function(blob,name,mime){
     if(isTelegram())return sendToBot(blob,name||'Family-Book.html',mime||blob?.type||'application/octet-stream');
     return original.saveBlob(blob,name,mime);
