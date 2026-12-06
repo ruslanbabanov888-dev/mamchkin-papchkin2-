@@ -1318,7 +1318,8 @@ mpMediaRefresh();
    try{
     const standalone=await window.MPBookExport.createStandaloneHtml(renderDoc());
     const result=await window.MPPrinter.saveBlob(standalone,safeName,'text/html');
-    if(result?.method==='web-share')toast('Открылось меню Android. Выберите «Сохранить в файлы» или «Загрузки».');
+    if(result?.method==='telegram-bot')toast('Книга отправлена в чат с ботом Telegram.');
+    else if(result?.method==='web-share')toast('Открылось меню Android. Выберите «Сохранить в файлы» или «Загрузки».');
     else if(result?.saved)toast('Книга передана для сохранения');
    }catch(e){console.error(e);toast('Не удалось сохранить книгу HTML.');mpDownloadHelp({title:'Не удалось сохранить семейную книгу',message:'При подготовке файла произошла ошибка.',diagnostics:(window.MPPrinter?.getDiagnosticsText?.()||'')+'\n\nОшибка: '+(e?.message||e)})}
   }));
