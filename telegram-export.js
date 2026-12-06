@@ -28,9 +28,9 @@
     stage('confirmation:requested',name);
     if(typeof wa?.showConfirm==='function'){
       const answer=await new Promise((resolve,reject)=>{
-        let settled=false;
-        const finish=value=>{if(settled)return;settled=true;clearTimeout(timer);resolve(!!value)};
-        const timer=setTimeout(()=>{if(settled)return;settled=true;reject(new Error(en?'Telegram did not respond to the confirmation dialog. Close and reopen the Mini App, then try again.':'Telegram не ответил на запрос подтверждения. Закройте и снова откройте приложение через бота, затем повторите попытку.'))},20000);
+        let settled=false,timer;
+        const finish=value=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve(!!value)};
+        timer=setTimeout(()=>{if(settled)return;settled=true;reject(new Error(en?'Telegram did not respond to the confirmation dialog. Close and reopen the Mini App, then try again.':'Telegram не ответил на запрос подтверждения. Закройте и снова откройте приложение через бота, затем повторите попытку.'))},20000);
         try{wa.showConfirm(message,finish)}catch(error){clearTimeout(timer);reject(error)}
       });
       stage(answer?'confirmation:accepted':'confirmation:declined');
@@ -101,7 +101,7 @@
     if(isTelegram()){
       const parsed=new DOMParser().parseFromString(String(html||''),'text/html');
       parsed.querySelectorAll('script').forEach(node=>node.remove());
-      const complete='<!doctype html>\\n'+parsed.documentElement.outerHTML;
+      const complete='<!doctype html>\n'+parsed.documentElement.outerHTML;
       return sendToBot(new Blob([complete],{type:'text/html;charset=utf-8'}),name||'Family-Book.html','text/html');
     }
     return original.saveHtml(html,name);
