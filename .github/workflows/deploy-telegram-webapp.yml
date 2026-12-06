@@ -38,10 +38,9 @@ jobs:
 
       - name: Prepare static web app
         run: |
+          npm run prepare:web
           mkdir -p _site
-          cp index.html manifest.json sw.js privacy.html agreement.html _site/
-          cp *.js *.png *.jpg *.webp OFL-Cormorant-Garamond.txt _site/
-          cp -R assets _site/assets
+          cp -R www/. _site/
           touch _site/.nojekyll
 
       - name: Configure GitHub Pages
