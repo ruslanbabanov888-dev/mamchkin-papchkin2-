@@ -102,7 +102,7 @@
       'language.title': 'App language',
       'language.ru': 'Russian',
       'language.en': 'English',
-      'language.note': 'Translations for the remaining screens are being added gradually.',
+      'language.note': 'All app screens are available in English.',
       'common.save': 'Save',
       'common.cancel': 'Cancel',
       'common.back': 'Back',
