@@ -59,7 +59,7 @@
     const wa=window.Telegram?.WebApp;
     const initData=String(wa?.initData||'');
     if(!initData)throw new Error(language()?'Telegram launch data is missing. Close and reopen the Mini App from the bot.':'Нет данных запуска Telegram. Закройте приложение и откройте его снова через бота.');
-    const safeName=String(fileName||'family-book.html').replace(/[\\/:*?"<>|\\r\\n]+/g,'-').trim().slice(0,120)||'family-book.html';
+    const safeName=String(fileName||'family-book.html').replace(/[\\/:*?"<>|\r\n]+/g,'-').trim().slice(0,120)||'family-book.html';
     if(approvedFileName===String(fileName||'')){approvedFileName='';stage('confirmation:preapproved',safeName)}
     else if(!await confirmTransfer(safeName))return {saved:false,shared:false,cancelled:true,method:'telegram-transfer-cancelled',name:safeName};
     const file=new File([blob],safeName,{type:mimeType||blob.type||'application/octet-stream'});
