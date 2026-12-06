@@ -163,7 +163,7 @@ async function saveBlob(blob, fileName = 'Семейная книга.zip', mime
 
   if (telegramMiniApp) {
     const diagnostics = diagText();
-    const message = 'Telegram WebView не предоставил способ сохранить локальный HTML-файл. Ссылка blob: работает только внутри исходной вкладки и не является ссылкой для внешнего браузера. Файл не отправлялся на сервер. Попробуйте открыть приложение в обычном браузере Android и повторить экспорт.';
+    const message = 'Telegram не предоставил способ сохранить этот локальный HTML-файл. Встроенная функция Telegram downloadFile принимает только HTTPS-ссылку, а не локальный файл из памяти приложения. Чтобы сохранить приватность, фото, видео и голосовые записи не загружаются на сервер. В этом окне скачать книгу не получится; файл не был отправлен и не был сохранён.';
     logDiag('telegram-download:unavailable', 'не создаём неработающую blob:-ссылку');
     try {
       window.dispatchEvent(new CustomEvent('mp-download-unavailable', { detail: { name, diagnostics: diagText(), telegramMiniApp: true, message } }));
