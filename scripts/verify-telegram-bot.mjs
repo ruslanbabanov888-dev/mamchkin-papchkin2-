@@ -14,7 +14,7 @@ const privacy=await read('../privacy.html');
 assert.ok(html.includes('<script src="telegram-export.js"></script>'));
 assert.ok(prepare.includes("'telegram-export.js'"));
 assert.ok(sw.includes("'telegram-export.js'"));
-assert.ok(privacy.includes('временно обработает файл для пересылки')&&privacy.includes('Telegram получает документ'));
+assert.ok(privacy.includes('временно обрабатывает файл для пересылки')&&privacy.includes('Telegram получает документ'));
 assert.ok(edge.includes('verifyTelegramInitData')&&edge.includes('sendDocument'));
 assert.ok(edge.includes('persistent_personal_media_storage:false')&&edge.includes('cloud_archive:false'));
 assert.ok(!edge.includes('.storage.from(')&&!edge.includes('.insert('));
@@ -50,7 +50,7 @@ const png=new Blob(['vip image'],{type:'image/png'});const saved=await printer.s
 const shared=await printer.shareBlob(png,'VIP-2.png','image/png');assert.equal(shared.method,'telegram-bot');
 const book=await printer.saveHtml('<html><body>book</body></html>','Family.html');assert.equal(book.method,'telegram-bot');assert.equal(confirmCalls,3);assert.equal(requests.length,3);
 clientWindow.Telegram.WebApp.showConfirm=(message,cb)=>cb(false);const cancelled=await printer.saveBlob(png,'VIP-cancel.png','image/png');assert.equal(cancelled.cancelled,true);assert.equal(requests.length,3);
-const nativeWindow={MPPrinter:{...printer,saveBlob:async()=>({saved:true,method:'native'})},Capacitor:{isNativePlatform:()=>true},Telegram:clientWindow.Telegram};
+const nativeWindow={MPPrinter:{saveBlob:async()=>({saved:true,method:'native'}),saveHtml:async()=>({saved:true,method:'native'}),shareBlob:async()=>({shared:true,method:'native'})},Capacitor:{isNativePlatform:()=>true},Telegram:clientWindow.Telegram};
 runInNewContext(client,{window:nativeWindow,location:{search:'',hash:''},navigator:{},Blob,File,FormData,fetch:async()=>{throw new Error('Native APK must not use Telegram endpoint')},DOMParser:clientSandbox.DOMParser,TextEncoder,Promise,String,Error,TypeError});
 const native=await nativeWindow.MPPrinter.saveBlob(png,'native.png','image/png');assert.equal(native.method,'native');
 console.log('Telegram export verification passed: signed initData, opt-in file transfer, HTML/PNG routing, no persistent archive, Android remains local, bot commands preserved.');
