@@ -49,7 +49,7 @@ const messages=calls.filter(c=>String(c.url).endsWith('/sendMessage')).map(c=>JS
 const events=[],requests=[];let confirmCalls=0;
 const printer={saveBlob:async()=>({saved:true,method:'native'}),saveHtml:async()=>({saved:true,method:'native'}),shareBlob:async()=>({shared:true,method:'native'})};
 const clientWindow={MPPrinter:printer,Telegram:{WebApp:{platform:'android',initData:'signed-test',showConfirm:(message,cb)=>{confirmCalls++;events.push(message);cb(true)}}},MPI18n:{getLanguage:()=> 'ru'},dispatchEvent(){}};
-const clientSandbox={window:clientWindow,location:{search:'?tgWebAppVersion=9.0&tgWebAppPlatform=android',hash:''},navigator:{},Blob,File,FormData,fetch:async(url,opts)=>{requests.push({url,opts});return new Response(JSON.stringify({ok:true,message_id:88}),{status:200})},DOMParser:class{parseFromString(value){return{documentElement:{outerHTML:value},querySelectorAll:()=>[]}}},TextEncoder,Promise,String,Error,TypeError};
+const clientSandbox={window:clientWindow,location:{search:'?tgWebAppVersion=9.0&tgWebAppPlatform=android',hash:''},navigator:{},Blob,File,FormData,fetch:async(url,opts)=>{requests.push({url,opts});return new Response(JSON.stringify({ok:true,message_id:88}),{status:200})},DOMParser:class{parseFromString(value){return{documentElement:{outerHTML:value},querySelectorAll:()=>[]}}},TextEncoder,Promise,String,Error,TypeError,setTimeout,clearTimeout};
 runInNewContext(client,clientSandbox);
 const png=new Blob(['vip image'],{type:'image/png'});const saved=await printer.saveBlob(png,'VIP-1.png','image/png');assert.equal(saved.method,'telegram-bot');assert.equal(saved.delivered,true);
 const shared=await printer.shareBlob(png,'VIP-2.png','image/png');assert.equal(shared.method,'telegram-bot');
