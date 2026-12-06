@@ -1318,11 +1318,16 @@ mpMediaRefresh();
   const downloadBookButton=makeButton(t('Скачать книгу (HTML)','Download book (HTML)'),async()=>{
    downloadBookButton.disabled=true;
    downloadBookButton.textContent=t('Подготовка…','Preparing…');
-   toast(t('Готовим файл семейной книги…','Preparing the family book file…'));
    const safeName=(currentTitle||t('Маленькая-большая-история','Our-little-big-story')).replace(/[^а-яёa-z0-9._-]+/gi,'-').slice(0,80)+'.html';
    try{
+    if(window.MPTelegramFileDelivery?.isTelegram?.()){
+     toast(t('Подтвердите отправку книги в Telegram…','Confirm sending the book to Telegram…'));
+     const approved=await window.MPTelegramFileDelivery.confirmNextTransfer(safeName);
+     if(!approved)return;
+    }else toast(t('Готовим файл семейной книги…','Preparing the family book file…'));
     if(!window.MPBookExport?.createStandaloneHtml)throw new Error(t('Модуль подготовки книги не загружен. Обновите приложение.','The book export module did not load. Update the app.'));
     if(!window.MPPrinter?.saveBlob)throw new Error(t('Функция сохранения файлов недоступна. Обновите приложение.','File export is unavailable. Update the app.'));
+    toast(t('Собираем автономный файл книги…','Building the standalone book file…'));
     const standalone=await window.MPBookExport.createStandaloneHtml(renderDoc());
     const result=await window.MPPrinter.saveBlob(standalone,safeName,'text/html');
     if(result?.cancelled)return;
