@@ -25,6 +25,8 @@
       +(android?'<p class="mu">'+t('how')+'</p><input id="mp-premium-code" inputmode="text" autocomplete="one-time-code" maxlength="16" placeholder="'+t('placeholder')+'" style="text-transform:uppercase"><button class="b" onclick="MPPremiumAccount.link()">'+t('connect')+'</button>':'')
       +'</section>';
   }
+  const statusState={isPremium:false,isAdmin:false,telegramUserId:null,expiresAt:null,linked:false};
+  function publish(result){statusState.isPremium=Boolean(result?.is_premium);statusState.isAdmin=Boolean(result?.is_admin);statusState.telegramUserId=result?.telegram_user_id??null;statusState.expiresAt=result?.premium_expires_at??null;statusState.linked=Boolean(result?.device_linked||result?.telegram_user_id);window.dispatchEvent(new CustomEvent('mp-premium-status',{detail:{...statusState}}));}
   async function refresh(){
     const status=document.getElementById('mp-premium-status');
     if(!status)return;
@@ -33,17 +35,18 @@
       let result;
       if(native()){
         const storage=window.MPPremiumSecureStorage;
-        if(!storage?.getToken){status.textContent=t('storage');return;}
+        if(!storage?.getToken){publish(null);status.textContent=t('storage');return;}
         const saved=await storage.getToken();
-        if(!saved?.linked||!saved.token){status.textContent=t('notLinked');return;}
+        if(!saved?.linked||!saved.token){publish(null);status.textContent=t('notLinked');return;}
         result=await post({action:'premium_status'},saved.token);
       }else{
         const initData=telegram()?.initData||'';
-        if(!initData){status.textContent=t('error');return;}
+        if(!initData){publish(null);status.textContent=t('error');return;}
         result=await post({action:'premium_status',initData});
       }
+      publish(result);
       status.textContent=result.is_admin?t('admin'):result.is_premium?t('active'):native()?t('linked')+' '+t('inactive'):t('inactive');
-    }catch(_){status.textContent=t('error');}
+    }catch(_){publish(null);status.textContent=t('error');}
   }
   async function link(){
     const status=document.getElementById('mp-premium-status');
@@ -62,5 +65,5 @@
       await refresh();
     }catch(_){if(status)status.textContent=t('linkError');}
   }
-  window.MPPremiumAccount={settingsHtml,refresh,link};
+  window.MPPremiumAccount={settingsHtml,refresh,link,status:statusState};
 })();
