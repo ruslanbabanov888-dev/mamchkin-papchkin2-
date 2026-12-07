@@ -24,7 +24,7 @@ assert.ok(migration.includes('enable row level security'));
 assert.ok(migration.includes('revoke all on function public.consume_telegram_link_code'));
 assert.ok(rpcMigration.includes('pg_advisory_xact_lock'));
 assert.ok(rpcMigration.includes('grant execute on function public.create_telegram_link_code'));
-assert.ok(!edge.includes('PREMIUM_ADMIN_TELEGRAM_IDS=602508879'), 'Admin ID must never be committed into source');
+assert.ok(!edge.includes('PREMIUM_ADMIN_TELEGRAM_IDS=987654321'), 'Admin ID must never be committed into source');
 assert.ok(securePlugin.includes('AndroidKeyStore') && securePlugin.includes('AES/GCM/NoPadding'));
 assert.ok(securePlugin.includes('setToken') && securePlugin.includes('getToken') && securePlugin.includes('clearToken'));
 assert.ok(printer.includes("registerPlugin('PremiumSecureStorage')"));
@@ -44,7 +44,7 @@ const sandbox = {
       TELEGRAM_WEBHOOK_SECRET: webhookSecret,
       SUPABASE_URL: 'https://project.supabase.co',
       SUPABASE_SERVICE_ROLE_KEY: 'service-role-test',
-      PREMIUM_ADMIN_TELEGRAM_IDS: '602508879'
+      PREMIUM_ADMIN_TELEGRAM_IDS: '987654321'
     })[key] ?? '' },
     serve: fn => { handler = fn; }
   },
@@ -63,23 +63,23 @@ const sandbox = {
     if (target.includes('/rpc/create_telegram_link_code')) {
       const body = JSON.parse(options.body);
       issuedHash = body.p_code_hash;
-      assert.equal(body.p_telegram_user_id, 602508879);
+      assert.equal(body.p_telegram_user_id, 987654321);
       return new Response('true');
     }
     if (target.includes('/rpc/consume_telegram_link_code')) {
       const body = JSON.parse(options.body);
       assert.equal(body.p_code_hash, issuedHash);
-      return new Response('602508879');
+      return new Response('987654321');
     }
     if (target.includes('/rpc/create_linked_device')) {
       const body = JSON.parse(options.body);
       storedDeviceHash = body.p_token_hash;
-      assert.equal(body.p_telegram_user_id, 602508879);
+      assert.equal(body.p_telegram_user_id, 987654321);
       assert.equal(body.p_token_hash.length, 64);
       return new Response('null');
     }
     if (target.includes('/rpc/get_device_entitlement')) {
-      return new Response(JSON.stringify([{ telegram_user_id: 602508879, is_premium: false, premium_expires_at: null, is_admin: false }]));
+      return new Response(JSON.stringify([{ telegram_user_id: 987654321, is_premium: false, premium_expires_at: null, is_admin: false }]));
     }
     if (target.includes('/premium_entitlements?')) return new Response('[]');
     throw new Error('Unexpected fetch: ' + target);
@@ -92,7 +92,7 @@ assert.equal(typeof handler, 'function');
 const webhook = await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot', {
   method: 'POST',
   headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': webhookSecret },
-  body: JSON.stringify({ message: { chat: { id: 602508879, type: 'private' }, from: { id: 602508879 }, text: '/link' } })
+  body: JSON.stringify({ message: { chat: { id: 987654321, type: 'private' }, from: { id: 987654321 }, text: '/link' } })
 }));
 assert.equal(webhook.status, 200);
 assert.equal(issuedHash.length, 64);
@@ -110,7 +110,7 @@ const claim = await handler(new Request('https://project.supabase.co/functions/v
 assert.equal(claim.status, 200);
 const linked = await claim.json();
 assert.equal(linked.ok, true);
-assert.equal(linked.telegram_user_id, 602508879);
+assert.equal(linked.telegram_user_id, 987654321);
 assert.equal(typeof linked.device_token, 'string');
 assert.equal(storedDeviceHash.length, 64);
 assert.notEqual(storedDeviceHash, linked.device_token, 'Only the device-token hash may be stored');
@@ -129,7 +129,7 @@ assert.equal(entitlement.premium_expires_at, null);
 const spoof = await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot', {
   method: 'POST',
   headers: { 'content-type': 'application/json', origin: 'https://localhost' },
-  body: JSON.stringify({ action: 'premium_status', telegram_user_id: 602508879, is_admin: true })
+  body: JSON.stringify({ action: 'premium_status', telegram_user_id: 987654321, is_admin: true })
 }));
 assert.equal(spoof.status, 401, 'Client-supplied Telegram IDs/admin flags must not grant Premium');
 
