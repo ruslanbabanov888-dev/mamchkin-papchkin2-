@@ -207,7 +207,7 @@ Deno.serve(async(req:Request)=>{
    if(message.chat?.type!=="private"||!message.from?.id||Number(message.from.id)!==Number(chatId)){reply="Для безопасной привязки откройте личный чат с ботом и отправьте /link.";break;}
    try{
     const code=await issueLinkCode(Number(message.from.id));
-    reply="Привязка Android 📱\\n\\n1. Откройте приложение Мамчкин & Папчкин на Android.\\n2. Выберите «Связать с Telegram».\\n3. Введите этот одноразовый код:\\n\\n"+code+"\\n\\nКод действует 10 минут и используется один раз. Не отправляйте его другим людям.";
+    reply="Привязка Android 📱\n\n1. Откройте приложение Мамчкин & Папчкин на Android.\n2. Выберите «Связать с Telegram».\n3. Введите этот одноразовый код:\n\n"+code+"\n\nКод действует 10 минут и используется один раз. Не отправляйте его другим людям.";
    }catch(error){
     reply=error instanceof Error&&error.message==="link_code_rate_limited"?"Подождите 30 секунд и запросите новый код командой /link.":"Не удалось создать код привязки. Попробуйте позже.";
    }
