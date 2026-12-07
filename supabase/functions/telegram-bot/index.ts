@@ -95,7 +95,11 @@ async function dbRpc(name:string,args:Record<string,unknown>):Promise<any>{
  if(!SERVICE_ROLE_KEY)throw new Error("Supabase service role is not configured");
  const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+name,{method:"POST",headers:{"apikey":SERVICE_ROLE_KEY,"authorization":"Bearer "+SERVICE_ROLE_KEY,"content-type":"application/json"},body:JSON.stringify(args)});
  if(!response.ok)throw new Error("Database RPC failed: "+name);
- return await response.json();
+ // PostgreSQL functions that return void are answered by PostgREST with 204 No Content.
+ // Treat an empty successful response as null instead of trying to parse it as JSON.
+ const responseText=await response.text();
+ if(!responseText.trim())return null;
+ try{return JSON.parse(responseText);}catch{throw new Error("Database RPC returned invalid JSON: "+name);}
 }
 async function dbSelect(path:string):Promise<any[]>{
  if(!SERVICE_ROLE_KEY)throw new Error("Supabase service role is not configured");
