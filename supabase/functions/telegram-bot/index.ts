@@ -25,9 +25,34 @@ async function verifyTelegramInitData(initData:string):Promise<{id:number}|null>
  try{const user=JSON.parse(params.get("user")??"null");return user&&Number.isSafeInteger(Number(user.id))&&Number(user.id)>0?{id:Number(user.id)}:null;}catch{return null;}
 }
 async function telegram(method:string,payload:Record<string,unknown>){const response=await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok||!result.ok)throw new Error("Telegram API request failed: "+method);return result;}
-async function registerBotCommands(){if(!BOT_TOKEN)return;try{await telegram("setMyCommands",{commands:[{command:"start",description:"Открыть главное меню"},{command:"help",description:"Помощь по боту"},{command:"about",description:"О проекте"},{command:"language",description:"Выбрать язык"},{command:"privacy",description:"Конфиденциальность"},{command:"link",description:"Привязать Android-устройство"}]});}catch(error){console.error("Telegram command registration failed",error);}}
+async function registerBotCommands(){if(!BOT_TOKEN)return;try{await telegram("setMyCommands",{commands:[{command:"start",description:"Открыть главное меню"},{command:"help",description:"Помощь по боту"},{command:"about",description:"О проекте"},{command:"language",description:"Выбрать язык"},{command:"privacy",description:"Конфиденциальность"},{command:"link",description:"Привязать Android-устройство"}]});await telegram("setChatMenuButton",{menu_button:{type:"web_app",text:"Играть",web_app:{url:WEB_APP_URL}}});}catch(error){console.error("Telegram menu registration failed",error);}}
 await registerBotCommands();
 function commandOf(text:string):string{const first=text.trim().split(/\s+/,1)[0]??"";return first.split("@",1)[0].toLowerCase();}
+function mainMenuKeyboard():Record<string,unknown>{return {inline_keyboard:[
+ [{text:"🎮 Играть",web_app:{url:WEB_APP_URL}},{text:"📲 Скачать APK",url:"https://ruslanbabanov888-dev.github.io/mamchkin-papchkin2-/android.html"}],
+ [{text:"👑 Premium",callback_data:"menu:premium"},{text:"📱 Привязать Android",callback_data:"menu:link"}],
+ [{text:"📖 Мои заметки",web_app:{url:WEB_APP_URL}},{text:"❔ Помощь",callback_data:"menu:help"}],
+ [{text:"🔒 Конфиденциальность",callback_data:"menu:privacy"}]
+]};}
+function backMenuKeyboard():Record<string,unknown>{return {inline_keyboard:[[{text:"⬅️ Главное меню",callback_data:"menu:home"},{text:"🎮 Играть",web_app:{url:WEB_APP_URL}}]]};}
+async function sendLinkInstructions(chatId:number,userId:number):Promise<void>{
+ const code=await issueLinkCode(userId);
+ await telegram("sendMessage",{chat_id:chatId,text:"Привязка Android 📱\\n\\n1. Откройте Мамчкин & Папчкин на Android.\\n2. Перейдите в Настройки → Premium → Связать с Telegram.\\n3. Введите одноразовый код:\\n\\n"+code+"\\n\\nКод действует 10 минут и используется один раз. Не отправляйте его другим людям.",reply_markup:backMenuKeyboard()});
+}
+async function handleMenuCallback(callback:Record<string,any>):Promise<void>{
+ const data=String(callback.data??""),chatId=Number(callback.message?.chat?.id??0),messageId=Number(callback.message?.message_id??0),userId=Number(callback.from?.id??0);
+ if(!chatId||!messageId||callback.message?.chat?.type!=="private"){await telegram("answerCallbackQuery",{callback_query_id:callback.id,text:"Откройте личный чат с ботом.",show_alert:true});return;}
+ await telegram("answerCallbackQuery",{callback_query_id:callback.id});
+ if(data==="menu:link"){try{await sendLinkInstructions(chatId,userId);}catch(error){const msg=error instanceof Error&&error.message==="link_code_rate_limited"?"Подождите 30 секунд и запросите новый код.":"Не удалось создать код привязки. Попробуйте позже.";await telegram("sendMessage",{chat_id:chatId,text:msg,reply_markup:backMenuKeyboard()});}return;}
+ const pages:Record<string,{text:string;markup:Record<string,unknown>}> = {
+ "menu:home":{text:"МАМЧКИН & ПАПЧКИН ❤️\\n\\nСемейная игра. Общие воспоминания. Ваша история.\\n\\nВыберите нужный раздел:",markup:mainMenuKeyboard()},
+ "menu:premium":{text:"👑 PREMIUM\\n\\nПроверить доступ Premium и управлять подпиской можно в приложении: Настройки → Premium. Администраторский доступ проверяется автоматически после привязки Telegram-аккаунта.",markup:backMenuKeyboard()},
+ "menu:help":{text:"❔ ПОМОЩЬ\\n\\n«Играть» открывает приложение. «Скачать APK» ведёт к инструкции для Android. «Привязать Android» связывает приложение с вашим Telegram-аккаунтом. Заметки открываются внутри приложения.",markup:backMenuKeyboard()},
+ "menu:privacy":{text:"🔒 КОНФИДЕНЦИАЛЬНОСТЬ\\n\\nЛичные материалы по умолчанию хранятся на устройстве. Передача выбранных книг и VIP-карточек в Telegram происходит только после подтверждения. Отдельный облачный архив личных материалов не создаётся.",markup:backMenuKeyboard()}
+ };
+ const page=pages[data];if(page)await telegram("editMessageText",{chat_id:chatId,message_id:messageId,text:page.text,reply_markup:page.markup});
+}
+
 const DOWNLOAD_TTL_SECONDS=10*60;
 function base64Url(value:string):string{
  const bytes=new TextEncoder().encode(value);let binary="";
@@ -196,30 +221,21 @@ Deno.serve(async(req:Request)=>{
  const contentType=req.headers.get("content-type")??"";
  if(contentType.toLowerCase().startsWith("multipart/form-data"))return await sendUserFile(req);
  const setupKey=req.headers.get("x-setup-key")??"";
- if(safeEqual(setupKey,WEBHOOK_SECRET)){try{const result=await telegram("setWebhook",{url:FUNCTION_URL,secret_token:WEBHOOK_SECRET,allowed_updates:["message","edited_message"],drop_pending_updates:false});return json({ok:true,webhook:result.result});}catch{return json({error:"Telegram webhook setup failed. Check bot token and secret format."},502);}}
+ if(safeEqual(setupKey,WEBHOOK_SECRET)){try{const result=await telegram("setWebhook",{url:FUNCTION_URL,secret_token:WEBHOOK_SECRET,allowed_updates:["message","edited_message","callback_query"],drop_pending_updates:false});return json({ok:true,webhook:result.result});}catch{return json({error:"Telegram webhook setup failed. Check bot token and secret format."},502);}}
  if((req.headers.get("content-type")??"").toLowerCase().includes("application/json")&&!req.headers.has("x-telegram-bot-api-secret-token"))return await handlePremiumApi(req,origin);
  const suppliedSecret=req.headers.get("x-telegram-bot-api-secret-token")??"";
  if(!safeEqual(suppliedSecret,WEBHOOK_SECRET))return json({error:"Unauthorized"},401);
  let update:Record<string,any>;try{update=await req.json();}catch{return json({error:"Invalid JSON"},400);}
- const message=update.message??update.edited_message,chatId=message?.chat?.id,text=typeof message?.text==="string"?message.text:"";
+ if(update.callback_query){try{await handleMenuCallback(update.callback_query);return json({ok:true});}catch(error){console.error("Telegram menu callback failed",error);return json({error:"Could not handle menu action"},502);}}\n const message=update.message??update.edited_message,chatId=message?.chat?.id,text=typeof message?.text==="string"?message.text:"";
  if(!chatId||!text)return json({ok:true,ignored:true});
  let reply:string;let replyMarkup:Record<string,unknown>|undefined;
  switch(commandOf(text)){
-  case "/start":reply="МАМЧКИН & ПАПЧКИН ❤️\n\nСемейная игра. Общие воспоминания. Ваша история.";replyMarkup={inline_keyboard:[[{text:"Открыть Мамчкин & Папчкин ❤️",web_app:{url:WEB_APP_URL}}]]};break;
-  case "/help":reply="МАМЧКИН & ПАПЧКИН ❤️\n\nЧтобы открыть главное меню, отправьте /start. Настройки языка находятся внутри приложения. Книги и VIP-карточки можно отправить в этот чат после подтверждения. Личные материалы передаются только по вашему действию.";break;
-  case "/about":reply="МАМЧКИН & ПАПЧКИН — семейная игра, дополнительные колоды и интерактивная книга воспоминаний. ❤️";break;
-  case "/language":reply="Выбор языка доступен в настройках приложения.";break;
-  case "/privacy":reply="Конфиденциальность ❤️\n\nЗаметки, фото, видео и аудио по умолчанию хранятся на устройстве. При экспорте выбранная книга или VIP-карточка по подтверждению отправляется через Supabase транзитом в этот чат. Supabase не сохраняет копию в Storage или базе данных; Telegram получает и хранит отправленный документ в чате. Для открытия книги в Safari приложение может создать временную ссылку на файл Telegram, действующую 10 минут; отдельная копия в Supabase не создаётся.";break;
-  case "/link":{
-   if(message.chat?.type!=="private"||!message.from?.id||Number(message.from.id)!==Number(chatId)){reply="Для безопасной привязки откройте личный чат с ботом и отправьте /link.";break;}
-   try{
-    const code=await issueLinkCode(Number(message.from.id));
-    reply="Привязка Android 📱\n\n1. Откройте приложение Мамчкин & Папчкин на Android.\n2. Выберите «Связать с Telegram».\n3. Введите этот одноразовый код:\n\n"+code+"\n\nКод действует 10 минут и используется один раз. Не отправляйте его другим людям.";
-   }catch(error){
-    reply=error instanceof Error&&error.message==="link_code_rate_limited"?"Подождите 30 секунд и запросите новый код командой /link.":"Не удалось создать код привязки. Попробуйте позже.";
-   }
-   break;
-  }
+  case "/start":reply="МАМЧКИН & ПАПЧКИН ❤️\\n\\nСемейная игра. Общие воспоминания. Ваша история.\\n\\nВыберите нужный раздел:";replyMarkup=mainMenuKeyboard();break;
+  case "/help":reply="МАМЧКИН & ПАПЧКИН ❤️\\n\\nВыберите нужный раздел в меню ниже. Настройки языка находятся внутри приложения. Книги и VIP-карточки отправляются в этот чат только после подтверждения.";replyMarkup=mainMenuKeyboard();break;
+  case "/about":reply="МАМЧКИН & ПАПЧКИН — семейная игра, дополнительные колоды и интерактивная книга воспоминаний. ❤️";replyMarkup=mainMenuKeyboard();break;
+  case "/language":reply="Выбор языка доступен в настройках приложения.";replyMarkup=mainMenuKeyboard();break;
+  case "/privacy":reply="Конфиденциальность ❤️\\n\\nЛичные материалы по умолчанию хранятся на устройстве. Передача выбранных файлов в Telegram происходит только после подтверждения. Облачный архив личных материалов не создаётся.";replyMarkup=mainMenuKeyboard();break;
+  case "/link":{\n   if(message.chat?.type!=="private"||!message.from?.id||Number(message.from.id)!==Number(chatId)){reply="Для безопасной привязки откройте личный чат с ботом и отправьте /link.";break;}\n   try{await sendLinkInstructions(Number(chatId),Number(message.from.id));return json({ok:true});}\n   catch(error){reply=error instanceof Error&&error.message==="link_code_rate_limited"?"Подождите 30 секунд и запросите новый код командой /link.":"Не удалось создать код привязки. Попробуйте позже.";replyMarkup=backMenuKeyboard();}\n   break;\n  }
   default:reply="Чтобы начать, отправьте /start. ❤️";
  }
  try{await telegram("sendMessage",{chat_id:chatId,text:reply,...(replyMarkup?{reply_markup:replyMarkup}:{})});return json({ok:true});}catch{return json({error:"Could not send Telegram reply"},502);}
