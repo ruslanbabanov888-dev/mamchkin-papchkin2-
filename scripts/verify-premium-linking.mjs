@@ -76,7 +76,7 @@ const sandbox = {
     throw new Error('Unexpected fetch: ' + target);
   }
 };
-const compiled = await transform(edge.replace(/^import .*;\\s*/m, ''), { loader: 'ts', target: 'es2022' });
+const compiled = await transform(edge.replace(/^import .*;\s*/m, ''), { loader: 'ts', target: 'es2022' });
 await runInNewContext('(async()=>{' + compiled.code + '})()', sandbox);
 assert.equal(typeof handler, 'function');
 
@@ -89,7 +89,7 @@ assert.equal(webhook.status, 200);
 assert.equal(issuedHash.length, 64);
 const sent = calls.find(c => c.url.endsWith('/sendMessage'));
 const reply = JSON.parse(sent.options.body).text;
-const code = reply.match(/\\b[A-F0-9]{16}\\b/)?.[0];
+const code = reply.match(/\b[A-F0-9]{16}\b/)?.[0];
 assert.ok(code, 'Bot must return a 16-character one-time code');
 assert.notEqual(issuedHash, code, 'Only the code hash may be stored');
 
