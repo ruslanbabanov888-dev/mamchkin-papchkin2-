@@ -15,10 +15,13 @@ The function intentionally has `verify_jwt = false` because Telegram sends webho
 
 ## Current behavior
 
-- `/start`: greeting and a Web App button to the GitHub Pages app.
+- `/start`: block-style inline menu with Play, Android APK download instructions, Premium, Android linking, notes, help, and privacy.
+- The persistent Telegram chat menu opens the Mini App with the `Играть` button.
+- Inline menu callbacks edit the existing menu message instead of filling the chat with extra messages.
 - `/help`, `/about`, `/language`, `/privacy`: static replies.
 - `/link` in a private chat issues a one-time Android linking code that expires after 10 minutes.
-- Registers the Telegram command menu on function startup.
+- Registers bot commands and the persistent Mini App chat-menu button on function startup.
+- The webhook accepts `callback_query` updates for interactive menu blocks.
 - A POST with `x-setup-key` equal to the webhook secret registers the Telegram webhook.
 - GET reports service configuration and confirms that no persistent Supabase archive or personal-media storage is used.
 - A multipart `send_file` request accepts only an HTML family book or PNG VIP card, up to 20 MiB, from the exact GitHub Pages origin and only with valid Telegram Mini App init data.
