@@ -29,8 +29,8 @@ or Authorization: `Bearer <device_token>` with `{"action":"premium_status"}`.
 ## Still required before production activation
 1. Apply both migrations in order.
 2. Deploy the updated Edge Function.
-3. Implement secure Android token storage (Android Keystore) and the in-app link/status UI.
-4. Add server-side entitlement gates to every paid deck, book download, and VIP export endpoint.
+3. Build and test the Android Keystore-backed token storage and in-app link/status UI on a physical device.
+4. Add server-side entitlement gates to every paid deck, book download, and VIP export endpoint; the current status API alone does not protect static content.
 5. Add Telegram Stars recurring payments, renewal, expiry, refunds, and support handling.
 
-The function does not store personal family media or create a cloud archive.
+The Android client stores its device bearer token encrypted with an AES-GCM key held by Android Keystore; the token is not written to browser localStorage. Device-token revocation is not implemented yet.\n\nThe function does not store personal family media or create a cloud archive.
