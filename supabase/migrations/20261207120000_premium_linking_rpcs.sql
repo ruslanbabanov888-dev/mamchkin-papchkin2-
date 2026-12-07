@@ -22,8 +22,6 @@ begin
   if exists (
     select 1 from public.telegram_link_codes
      where telegram_user_id = p_telegram_user_id
-       and consumed_at is null
-       and expires_at > pg_catalog.now()
        and created_at > pg_catalog.now() - interval '30 seconds'
   ) then
     return false;
