@@ -21,9 +21,11 @@
   const language=()=>window.MPI18n?.getLanguage?.()==='en';
   const confirmTransfer=async(name)=>{
     const en=language();
+    // Telegram WebApp showConfirm text is limited to 256 characters.
+    // Keep the dialog concise; the full privacy explanation is shown in the app UI.
     const message=en
-      ? 'This file will be sent through Supabase to the Мамчкин & Папчкин Telegram bot and delivered to your Telegram chat. Supabase will not save a copy in Storage or the database, but the file is processed temporarily for forwarding. Telegram will receive and retain the document in your chat. Send it?'
-      : 'Этот файл будет передан через Supabase боту «Мамчкин & Папчкин» и доставлен в ваш чат Telegram. Supabase не сохранит копию в Storage или базе данных, но временно обработает файл для пересылки. Telegram получит документ и будет хранить его в вашем чате. Отправить?';
+      ? 'Send this PNG through the bot to your Telegram chat? Telegram will keep it in the chat.'
+      : 'Передать PNG через бота в ваш чат Telegram? Telegram сохранит файл в переписке.';
     const wa=window.Telegram?.WebApp;
     stage('confirmation:requested',name);
     if(typeof wa?.showConfirm==='function'){
