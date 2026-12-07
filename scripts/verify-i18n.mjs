@@ -113,6 +113,13 @@ console.log('Base deck content localization checks passed: 70 card titles/descri
 
 for (const key of ['app.name', 'game.home']) assert.ok(source.includes("'" + key + "'"), 'Missing translation: ' + key);
 assert.ok(appSource.includes("MPI18n.t('game.home')"), 'The in-game return-to-home action must be localized');
+for (const key of ['resume.title', 'resume.message', 'resume.continue']) {
+  assert.ok(source.includes(`'${key}'`), `Missing resume-dialog translation: ${key}`);
+  assert.ok(appSource.includes(`MPI18n.t('${key}')`), `Resume dialog must use localized key ${key}`);
+}
+assert.equal(fresh.api.t('resume.title'), 'The Boss is back!');
+assert.equal(fresh.api.t('resume.message'), 'Your game has been saved. Would you like to pick up where you left off?');
+assert.equal(fresh.api.t('resume.continue'), 'Continue game');
 assert.ok(appSource.includes("MPI18n.t('app.name')"), 'The app brand must follow the selected language');
 assert.ok(appSource.includes('deckDisplayName(d)'), 'Deck titles must use the localized brand');
 assert.ok(appSource.includes("E(MPI18n.t('app.name').toUpperCase())"), 'VIP pass brands must follow the selected language');
