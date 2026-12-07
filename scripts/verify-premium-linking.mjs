@@ -7,6 +7,10 @@ import { transform } from 'esbuild';
 const edge = await readFile(new URL('../supabase/functions/telegram-bot/index.ts', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261207090000_premium_account_linking.sql', import.meta.url), 'utf8');
 const rpcMigration = await readFile(new URL('../supabase/migrations/20261207120000_premium_linking_rpcs.sql', import.meta.url), 'utf8');
+const securePlugin = await readFile(new URL('../android/app/src/main/java/ru/mamchkinpapchkin/app/PremiumSecureStoragePlugin.java', import.meta.url), 'utf8');
+const printer = await readFile(new URL('../src/printer.js', import.meta.url), 'utf8');
+const accountUi = await readFile(new URL('../premium-account.js', import.meta.url), 'utf8');
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 assert.ok(edge.includes('PREMIUM_ADMIN_TELEGRAM_IDS'));
 assert.ok(edge.includes('create_telegram_link_code'));
@@ -21,6 +25,11 @@ assert.ok(migration.includes('revoke all on function public.consume_telegram_lin
 assert.ok(rpcMigration.includes('pg_advisory_xact_lock'));
 assert.ok(rpcMigration.includes('grant execute on function public.create_telegram_link_code'));
 assert.ok(!edge.includes('PREMIUM_ADMIN_TELEGRAM_IDS=602508879'), 'Admin ID must never be committed into source');
+assert.ok(securePlugin.includes('AndroidKeyStore') && securePlugin.includes('AES/GCM/NoPadding'));
+assert.ok(securePlugin.includes('setToken') && securePlugin.includes('getToken') && securePlugin.includes('clearToken'));
+assert.ok(printer.includes("registerPlugin('PremiumSecureStorage')"));
+assert.ok(accountUi.includes("action:'claim_link'") && accountUi.includes("action:'premium_status'"));
+assert.ok(html.includes('<script src="premium-account.js"></script>') && html.includes('settingsHtml'));
 
 const calls = [];
 let handler;
