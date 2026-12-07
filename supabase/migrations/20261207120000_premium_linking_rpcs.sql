@@ -31,7 +31,7 @@ begin
 
   delete from public.telegram_link_codes
    where telegram_user_id = p_telegram_user_id
-     and (consumed_at is not null or expires_at <= pg_catalog.now());
+     and (consumed_at is not null or expires_at <= pg_catalog.now() or consumed_at is null);
 
   insert into public.telegram_link_codes(code_hash, telegram_user_id, expires_at)
   values (p_code_hash, p_telegram_user_id, p_expires_at);
