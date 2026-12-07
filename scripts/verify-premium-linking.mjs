@@ -32,6 +32,8 @@ assert.ok(securePlugin.includes('setToken') && securePlugin.includes('getToken')
 assert.ok(printer.includes("registerPlugin('PremiumSecureStorage')"));
 assert.ok(accountUi.includes("action:'claim_link'") && accountUi.includes("action:'premium_status'"));
 assert.ok(accountUi.includes('requireAccess') && accountUi.includes('statusState.isPremium'));
+assert.ok(accountUi.includes('let linkInFlight=false') && accountUi.includes('if(linkInFlight)return;'), 'Device linking must ignore duplicate submissions');
+assert.ok(accountUi.includes('mp-premium-link-button') && accountUi.includes('button.disabled=true'), 'Device linking must disable its button while the one-time code is being claimed');
 assert.ok(html.includes('<script src="premium-account.js"></script>') && html.includes('settingsHtml'));
 
 const calls = [];
@@ -88,7 +90,7 @@ const sandbox = {
     throw new Error('Unexpected fetch: ' + target);
   }
 };
-const compiled = await transform(edge.replace(/^import .*;\s*/m, ''), { loader: 'ts', target: 'es2022' });
+const compiled = await transform(edge.split('\n').filter(line => !line.startsWith('import ')).join('\n'), { loader: 'ts', target: 'es2022' });
 await runInNewContext('(async()=>{' + compiled.code + '})()', sandbox);
 assert.equal(typeof handler, 'function');
 
