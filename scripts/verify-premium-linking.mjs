@@ -103,7 +103,7 @@ assert.equal(webhook.status, 200);
 assert.equal(issuedHash.length, 64);
 const sent = calls.find(c => c.url.endsWith('/sendMessage'));
 const reply = JSON.parse(sent.options.body).text;
-const code = reply.match(/\\b[A-F0-9]{16}\\b/)?.[0];
+const code = reply.match(/\b[A-F0-9]{16}\b/)?.[0];
 assert.ok(code, 'Bot must return a 16-character one-time code');
 assert.notEqual(issuedHash, code, 'Only the code hash may be stored');
 
