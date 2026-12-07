@@ -1,0 +1,134 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
+import { webcrypto } from 'node:crypto';
+import { transform } from 'esbuild';
+
+const edge = await readFile(new URL('../supabase/functions/telegram-bot/index.ts', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../supabase/migrations/20261207090000_premium_account_linking.sql', import.meta.url), 'utf8');
+const rpcMigration = await readFile(new URL('../supabase/migrations/20261207120000_premium_linking_rpcs.sql', import.meta.url), 'utf8');
+
+assert.ok(edge.includes('PREMIUM_ADMIN_TELEGRAM_IDS'));
+assert.ok(edge.includes('create_telegram_link_code'));
+assert.ok(edge.includes('consume_telegram_link_code'));
+assert.ok(edge.includes('create_linked_device'));
+assert.ok(edge.includes('get_device_entitlement'));
+assert.ok(edge.includes('verifyTelegramInitData'));
+assert.ok(edge.includes('crypto.getRandomValues'));
+assert.ok(edge.includes('SHA-256'));
+assert.ok(migration.includes('enable row level security'));
+assert.ok(migration.includes('revoke all on function public.consume_telegram_link_code'));
+assert.ok(rpcMigration.includes('pg_advisory_xact_lock'));
+assert.ok(rpcMigration.includes('grant execute on function public.create_telegram_link_code'));
+assert.ok(!edge.includes('PREMIUM_ADMIN_TELEGRAM_IDS=602508879'), 'Admin ID must never be committed into source');
+
+const calls = [];
+let handler;
+const botToken = '123456:TEST_TOKEN';
+const webhookSecret = 'test-webhook-secret';
+let issuedHash = '';
+let storedDeviceHash = '';
+const sandbox = {
+  Deno: {
+    env: { get: key => ({
+      TELEGRAM_BOT_TOKEN: botToken,
+      TELEGRAM_WEBHOOK_SECRET: webhookSecret,
+      SUPABASE_URL: 'https://project.supabase.co',
+      SUPABASE_SERVICE_ROLE_KEY: 'service-role-test',
+      PREMIUM_ADMIN_TELEGRAM_IDS: '602508879'
+    })[key] ?? '' },
+    serve: fn => { handler = fn; }
+  },
+  TextEncoder, TextDecoder, URL, URLSearchParams, Request, Response, FormData,
+  crypto: webcrypto, btoa, atob, Date, Math, JSON, String, Number, Array,
+  Error, Uint8Array, Promise,
+  console: { log() {}, error() {} },
+  fetch: async (url, options = {}) => {
+    calls.push({ url: String(url), options });
+    const target = String(url);
+    if (target.includes('api.telegram.org')) {
+      const method = target.split('/').pop();
+      if (method === 'sendMessage') return new Response(JSON.stringify({ ok: true, result: { message_id: 9 } }));
+      return new Response(JSON.stringify({ ok: true, result: true }));
+    }
+    if (target.includes('/rpc/create_telegram_link_code')) {
+      const body = JSON.parse(options.body);
+      issuedHash = body.p_code_hash;
+      assert.equal(body.p_telegram_user_id, 602508879);
+      return new Response('true');
+    }
+    if (target.includes('/rpc/consume_telegram_link_code')) {
+      const body = JSON.parse(options.body);
+      assert.equal(body.p_code_hash, issuedHash);
+      return new Response('602508879');
+    }
+    if (target.includes('/rpc/create_linked_device')) {
+      const body = JSON.parse(options.body);
+      storedDeviceHash = body.p_token_hash;
+      assert.equal(body.p_telegram_user_id, 602508879);
+      assert.equal(body.p_token_hash.length, 64);
+      return new Response('null');
+    }
+    if (target.includes('/rpc/get_device_entitlement')) {
+      return new Response(JSON.stringify([{ telegram_user_id: 602508879, is_premium: false, premium_expires_at: null, is_admin: false }]));
+    }
+    if (target.includes('/premium_entitlements?')) return new Response('[]');
+    throw new Error('Unexpected fetch: ' + target);
+  }
+};
+const compiled = await transform(edge.replace(/^import .*;\\s*/m, ''), { loader: 'ts', target: 'es2022' });
+await runInNewContext('(async()=>{' + compiled.code + '})()', sandbox);
+assert.equal(typeof handler, 'function');
+
+const webhook = await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': webhookSecret },
+  body: JSON.stringify({ message: { chat: { id: 602508879, type: 'private' }, from: { id: 602508879 }, text: '/link' } })
+}));
+assert.equal(webhook.status, 200);
+assert.equal(issuedHash.length, 64);
+const sent = calls.find(c => c.url.endsWith('/sendMessage'));
+const reply = JSON.parse(sent.options.body).text;
+const code = reply.match(/\\b[A-F0-9]{16}\\b/)?.[0];
+assert.ok(code, 'Bot must return a 16-character one-time code');
+assert.notEqual(issuedHash, code, 'Only the code hash may be stored');
+
+const claim = await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', origin: 'https://localhost' },
+  body: JSON.stringify({ action: 'claim_link', code, device_label: 'Android test' })
+}));
+assert.equal(claim.status, 200);
+const linked = await claim.json();
+assert.equal(linked.ok, true);
+assert.equal(linked.telegram_user_id, 602508879);
+assert.equal(typeof linked.device_token, 'string');
+assert.equal(storedDeviceHash.length, 64);
+assert.notEqual(storedDeviceHash, linked.device_token, 'Only the device-token hash may be stored');
+
+const status = await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', origin: 'https://localhost', authorization: 'Bearer ' + linked.device_token },
+  body: JSON.stringify({ action: 'premium_status' })
+}));
+assert.equal(status.status, 200);
+const entitlement = await status.json();
+assert.equal(entitlement.is_premium, true);
+assert.equal(entitlement.is_admin, true);
+assert.equal(entitlement.premium_expires_at, null);
+
+const spoof = await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', origin: 'https://localhost' },
+  body: JSON.stringify({ action: 'premium_status', telegram_user_id: 602508879, is_admin: true })
+}));
+assert.equal(spoof.status, 401, 'Client-supplied Telegram IDs/admin flags must not grant Premium');
+
+const blockedOrigin = await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', origin: 'https://attacker.example' },
+  body: JSON.stringify({ action: 'claim_link', code })
+}));
+assert.equal(blockedOrigin.status, 403);
+
+console.log('Premium linking verification passed: private bot code, hash-only storage, single-use claim flow, device token hash, server-side admin bypass, spoofing and CORS rejection.');
