@@ -90,7 +90,7 @@ const sandbox = {
     throw new Error('Unexpected fetch: ' + target);
   }
 };
-const compiled = await transform(edge.replace(/^import .*;\\s*/m, ''), { loader: 'ts', target: 'es2022' });
+const compiled = await transform(edge.replace(/^import .*;\\s*/gm, ''), { loader: 'ts', target: 'es2022' });
 await runInNewContext('(async()=>{' + compiled.code + '})()', sandbox);
 assert.equal(typeof handler, 'function');
 
