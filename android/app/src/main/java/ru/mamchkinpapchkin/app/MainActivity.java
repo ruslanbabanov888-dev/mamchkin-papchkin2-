@@ -8,5 +8,6 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(DocumentSaverPlugin.class);
+        registerPlugin(PremiumSecureStoragePlugin.class);
         super.onCreate(savedInstanceState);
     }}
