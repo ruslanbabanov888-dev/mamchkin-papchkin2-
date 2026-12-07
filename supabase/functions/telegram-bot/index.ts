@@ -37,7 +37,7 @@ function mainMenuKeyboard():Record<string,unknown>{return {inline_keyboard:[
 function backMenuKeyboard():Record<string,unknown>{return {inline_keyboard:[[{text:"⬅️ Главное меню",callback_data:"menu:home"},{text:"🎮 Играть",web_app:{url:WEB_APP_URL}}]]};}
 async function sendLinkInstructions(chatId:number,userId:number):Promise<void>{
  const code=await issueLinkCode(userId);
- await telegram("sendMessage",{chat_id:chatId,text:"Привязка Android 📱\\n\\n1. Откройте Мамчкин & Папчкин на Android.\\n2. Перейдите в Настройки → Premium → Связать с Telegram.\\n3. Введите одноразовый код:\\n\\n"+code+"\\n\\nКод действует 10 минут и используется один раз. Не отправляйте его другим людям.",reply_markup:backMenuKeyboard()});
+ await telegram("sendMessage",{chat_id:chatId,text:"Привязка Android 📱\n\n1. Откройте Мамчкин & Папчкин на Android.\n2. Перейдите в Настройки → Premium → Связать с Telegram.\n3. Введите одноразовый код:\n\n"+code+"\n\nКод действует 10 минут и используется один раз. Не отправляйте его другим людям.",reply_markup:backMenuKeyboard()});
 }
 async function handleMenuCallback(callback:Record<string,any>):Promise<void>{
  const data=String(callback.data??""),chatId=Number(callback.message?.chat?.id??0),messageId=Number(callback.message?.message_id??0),userId=Number(callback.from?.id??0);
@@ -45,10 +45,10 @@ async function handleMenuCallback(callback:Record<string,any>):Promise<void>{
  await telegram("answerCallbackQuery",{callback_query_id:callback.id});
  if(data==="menu:link"){try{await sendLinkInstructions(chatId,userId);}catch(error){const msg=error instanceof Error&&error.message==="link_code_rate_limited"?"Подождите 30 секунд и запросите новый код.":"Не удалось создать код привязки. Попробуйте позже.";await telegram("sendMessage",{chat_id:chatId,text:msg,reply_markup:backMenuKeyboard()});}return;}
  const pages:Record<string,{text:string;markup:Record<string,unknown>}> = {
- "menu:home":{text:"МАМЧКИН & ПАПЧКИН ❤️\\n\\nСемейная игра. Общие воспоминания. Ваша история.\\n\\nВыберите нужный раздел:",markup:mainMenuKeyboard()},
- "menu:premium":{text:"👑 PREMIUM\\n\\nПроверить доступ Premium и управлять подпиской можно в приложении: Настройки → Premium. Администраторский доступ проверяется автоматически после привязки Telegram-аккаунта.",markup:backMenuKeyboard()},
- "menu:help":{text:"❔ ПОМОЩЬ\\n\\n«Играть» открывает приложение. «Скачать APK» ведёт к инструкции для Android. «Привязать Android» связывает приложение с вашим Telegram-аккаунтом. Заметки открываются внутри приложения.",markup:backMenuKeyboard()},
- "menu:privacy":{text:"🔒 КОНФИДЕНЦИАЛЬНОСТЬ\\n\\nЛичные материалы по умолчанию хранятся на устройстве. Передача выбранных книг и VIP-карточек в Telegram происходит только после подтверждения. Отдельный облачный архив личных материалов не создаётся.",markup:backMenuKeyboard()}
+ "menu:home":{text:"МАМЧКИН & ПАПЧКИН ❤️\n\nСемейная игра. Общие воспоминания. Ваша история.\n\nВыберите нужный раздел:",markup:mainMenuKeyboard()},
+ "menu:premium":{text:"👑 PREMIUM\n\nПроверить доступ Premium и управлять подпиской можно в приложении: Настройки → Premium. Администраторский доступ проверяется автоматически после привязки Telegram-аккаунта.",markup:backMenuKeyboard()},
+ "menu:help":{text:"❔ ПОМОЩЬ\n\n«Играть» открывает приложение. «Скачать APK» ведёт к инструкции для Android. «Привязать Android» связывает приложение с вашим Telegram-аккаунтом. Заметки открываются внутри приложения.",markup:backMenuKeyboard()},
+ "menu:privacy":{text:"🔒 КОНФИДЕНЦИАЛЬНОСТЬ\n\nЛичные материалы по умолчанию хранятся на устройстве. Передача выбранных книг и VIP-карточек в Telegram происходит только после подтверждения. Отдельный облачный архив личных материалов не создаётся.",markup:backMenuKeyboard()}
  };
  const page=pages[data];if(page)await telegram("editMessageText",{chat_id:chatId,message_id:messageId,text:page.text,reply_markup:page.markup});
 }
@@ -226,16 +226,22 @@ Deno.serve(async(req:Request)=>{
  const suppliedSecret=req.headers.get("x-telegram-bot-api-secret-token")??"";
  if(!safeEqual(suppliedSecret,WEBHOOK_SECRET))return json({error:"Unauthorized"},401);
  let update:Record<string,any>;try{update=await req.json();}catch{return json({error:"Invalid JSON"},400);}
- if(update.callback_query){try{await handleMenuCallback(update.callback_query);return json({ok:true});}catch(error){console.error("Telegram menu callback failed",error);return json({error:"Could not handle menu action"},502);}}\n const message=update.message??update.edited_message,chatId=message?.chat?.id,text=typeof message?.text==="string"?message.text:"";
+ if(update.callback_query){try{await handleMenuCallback(update.callback_query);return json({ok:true});}catch(error){console.error("Telegram menu callback failed",error);return json({error:"Could not handle menu action"},502);}}
+ const message=update.message??update.edited_message,chatId=message?.chat?.id,text=typeof message?.text==="string"?message.text:"";
  if(!chatId||!text)return json({ok:true,ignored:true});
  let reply:string;let replyMarkup:Record<string,unknown>|undefined;
  switch(commandOf(text)){
-  case "/start":reply="МАМЧКИН & ПАПЧКИН ❤️\\n\\nСемейная игра. Общие воспоминания. Ваша история.\\n\\nВыберите нужный раздел:";replyMarkup=mainMenuKeyboard();break;
+  case "/start":reply="МАМЧКИН & ПАПЧКИН ❤️\n\nСемейная игра. Общие воспоминания. Ваша история.\n\nВыберите нужный раздел:";replyMarkup=mainMenuKeyboard();break;
   case "/help":reply="МАМЧКИН & ПАПЧКИН ❤️\\n\\nВыберите нужный раздел в меню ниже. Настройки языка находятся внутри приложения. Книги и VIP-карточки отправляются в этот чат только после подтверждения.";replyMarkup=mainMenuKeyboard();break;
   case "/about":reply="МАМЧКИН & ПАПЧКИН — семейная игра, дополнительные колоды и интерактивная книга воспоминаний. ❤️";replyMarkup=mainMenuKeyboard();break;
   case "/language":reply="Выбор языка доступен в настройках приложения.";replyMarkup=mainMenuKeyboard();break;
-  case "/privacy":reply="Конфиденциальность ❤️\\n\\nЛичные материалы по умолчанию хранятся на устройстве. Передача выбранных файлов в Telegram происходит только после подтверждения. Облачный архив личных материалов не создаётся.";replyMarkup=mainMenuKeyboard();break;
-  case "/link":{\n   if(message.chat?.type!=="private"||!message.from?.id||Number(message.from.id)!==Number(chatId)){reply="Для безопасной привязки откройте личный чат с ботом и отправьте /link.";break;}\n   try{await sendLinkInstructions(Number(chatId),Number(message.from.id));return json({ok:true});}\n   catch(error){reply=error instanceof Error&&error.message==="link_code_rate_limited"?"Подождите 30 секунд и запросите новый код командой /link.":"Не удалось создать код привязки. Попробуйте позже.";replyMarkup=backMenuKeyboard();}\n   break;\n  }
+  case "/privacy":reply="Конфиденциальность ❤️\n\nЛичные материалы по умолчанию хранятся на устройстве. Передача выбранных файлов в Telegram происходит только после подтверждения. Облачный архив личных материалов не создаётся.";replyMarkup=mainMenuKeyboard();break;
+  case "/link":{
+   if(message.chat?.type!=="private"||!message.from?.id||Number(message.from.id)!==Number(chatId)){reply="Для безопасной привязки откройте личный чат с ботом и отправьте /link.";break;}
+   try{await sendLinkInstructions(Number(chatId),Number(message.from.id));return json({ok:true});}
+   catch(error){reply=error instanceof Error&&error.message==="link_code_rate_limited"?"Подождите 30 секунд и запросите новый код командой /link.":"Не удалось создать код привязки. Попробуйте позже.";replyMarkup=backMenuKeyboard();}
+   break;
+  }
   default:reply="Чтобы начать, отправьте /start. ❤️";
  }
  try{await telegram("sendMessage",{chat_id:chatId,text:reply,...(replyMarkup?{reply_markup:replyMarkup}:{})});return json({ok:true});}catch{return json({error:"Could not send Telegram reply"},502);}
