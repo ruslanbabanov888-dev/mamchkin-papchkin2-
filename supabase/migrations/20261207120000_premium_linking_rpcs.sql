@@ -10,6 +10,8 @@ security definer
 set search_path = ''
 as $$
 begin
+  perform pg_catalog.pg_advisory_xact_lock(p_telegram_user_id);
+
   if p_code_hash is null or length(p_code_hash) <> 64
      or p_telegram_user_id is null or p_telegram_user_id <= 0
      or p_expires_at <= pg_catalog.now()
