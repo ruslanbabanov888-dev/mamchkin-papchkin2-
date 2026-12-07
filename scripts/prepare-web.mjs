@@ -10,6 +10,7 @@ const files = [
   'addon-i18n.js',
   'notes-storage.js',
   'printer.js',
+  'premium-account.js',
   'telegram-export.js',
   'book-export.js',
   'book-viewer.js',

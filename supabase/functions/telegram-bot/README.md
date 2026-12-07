@@ -8,6 +8,8 @@ Configure these in Supabase Edge Function secrets. Never commit their values:
 
 - `TELEGRAM_BOT_TOKEN`
 - `TELEGRAM_WEBHOOK_SECRET`
+- `SUPABASE_SERVICE_ROLE_KEY` (normally injected by Supabase)
+- `PREMIUM_ADMIN_TELEGRAM_IDS` (comma-separated numeric Telegram IDs; never commit values)
 
 The function intentionally has `verify_jwt = false` because Telegram sends webhook requests, not Supabase user JWTs. The handler authenticates webhook calls using Telegram's `X-Telegram-Bot-Api-Secret-Token` header and the configured webhook secret. Keep both secrets private.
 
@@ -15,6 +17,7 @@ The function intentionally has `verify_jwt = false` because Telegram sends webho
 
 - `/start`: greeting and a Web App button to the GitHub Pages app.
 - `/help`, `/about`, `/language`, `/privacy`: static replies.
+- `/link` in a private chat issues a one-time Android linking code that expires after 10 minutes.
 - Registers the Telegram command menu on function startup.
 - A POST with `x-setup-key` equal to the webhook secret registers the Telegram webhook.
 - GET reports service configuration and confirms that no persistent Supabase archive or personal-media storage is used.
@@ -23,9 +26,18 @@ The function intentionally has `verify_jwt = false` because Telegram sends webho
 - The function does not write personal files to Supabase Storage or the database. Telegram retains delivered documents in the user's chat under Telegram's own policies.
 - Webhook messages are processed only for supported bot commands; personal notes, photos, videos, and audio are not stored by the function.
 
+## Premium account linking
+
+- `POST {"action":"claim_link","code":"...","device_label":"Android"}` consumes a one-time code and returns a device bearer token once.
+- `POST {"action":"premium_status","initData":"..."}` checks a Telegram Mini App session, or use `Authorization: Bearer <device_token>` for Android.
+- Only SHA-256 hashes of link codes and device tokens are stored in the database.
+- `PREMIUM_ADMIN_TELEGRAM_IDS` is checked only inside this Edge Function. Matching accounts receive permanent Premium without payment or expiry.
+- The Android app stores the device token encrypted using an AES-GCM key held by Android Keystore.
+- Premium status is not yet a complete content gate: static paid deck content and every export path still need server-side entitlement enforcement.
+
 ## Premium payments
 
-Telegram Stars subscription processing is not implemented yet. When added, this function may be extended for invoice and payment updates, but personal family content must remain outside the payment backend.
+Telegram Stars subscription processing is not implemented yet. Add recurring invoices, payment reconciliation, expiry, refunds, and `/terms` plus `/paysupport` before launching paid subscriptions. Personal family content must remain outside the payment backend.
 
 ## Deployment
 

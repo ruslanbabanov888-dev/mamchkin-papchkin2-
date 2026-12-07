@@ -25,7 +25,7 @@ async function verifyTelegramInitData(initData:string):Promise<{id:number}|null>
  try{const user=JSON.parse(params.get("user")??"null");return user&&Number.isSafeInteger(Number(user.id))&&Number(user.id)>0?{id:Number(user.id)}:null;}catch{return null;}
 }
 async function telegram(method:string,payload:Record<string,unknown>){const response=await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok||!result.ok)throw new Error("Telegram API request failed: "+method);return result;}
-async function registerBotCommands(){if(!BOT_TOKEN)return;try{await telegram("setMyCommands",{commands:[{command:"start",description:"Открыть главное меню"},{command:"help",description:"Помощь по боту"},{command:"about",description:"О проекте"},{command:"language",description:"Выбрать язык"},{command:"privacy",description:"Конфиденциальность"}]});}catch(error){console.error("Telegram command registration failed",error);}}
+async function registerBotCommands(){if(!BOT_TOKEN)return;try{await telegram("setMyCommands",{commands:[{command:"start",description:"Открыть главное меню"},{command:"help",description:"Помощь по боту"},{command:"about",description:"О проекте"},{command:"language",description:"Выбрать язык"},{command:"privacy",description:"Конфиденциальность"},{command:"link",description:"Привязать Android-устройство"}]});}catch(error){console.error("Telegram command registration failed",error);}}
 await registerBotCommands();
 function commandOf(text:string):string{const first=text.trim().split(/\s+/,1)[0]??"";return first.split("@",1)[0].toLowerCase();}
 const DOWNLOAD_TTL_SECONDS=10*60;
@@ -71,6 +71,92 @@ async function serveBrowserDownload(token:string):Promise<Response>{
   return new Response(source.body,{status:200,headers:{"content-type":"text/html; charset=utf-8","content-disposition":"attachment; filename*=UTF-8''"+filename,"cache-control":"no-store, max-age=0","x-content-type-options":"nosniff"}});
  }catch(error){console.error("Browser book download failed",error);return new Response("The book could not be downloaded. Return to the app and request a new link.",{status:502,headers:{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"}});}
 }
+
+const SUPABASE_URL=Deno.env.get("SUPABASE_URL")??"https://hfjfjmkvqdqmdkcdeoxj.supabase.co";
+const SERVICE_ROLE_KEY=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
+const ADMIN_TELEGRAM_IDS=new Set((Deno.env.get("PREMIUM_ADMIN_TELEGRAM_IDS")??"").split(",").map(v=>v.trim()).filter(v=>/^\d{1,20}$/.test(v)));
+const LINK_CODE_TTL_SECONDS=10*60;
+const DEVICE_TOKEN_TTL_SECONDS=365*24*60*60;
+const APP_ORIGINS=new Set([WEB_APP_ORIGIN,"https://localhost","http://localhost","capacitor://localhost","ionic://localhost"]);
+function corsHeaders(origin:string):Record<string,string>{
+ const headers:Record<string,string>={"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
+ if(APP_ORIGINS.has(origin)){headers["access-control-allow-origin"]=origin;headers["access-control-allow-methods"]="POST, OPTIONS";headers["access-control-allow-headers"]="content-type, authorization";headers["vary"]="Origin";}
+ return headers;
+}
+function apiJson(body:unknown,status=200,origin=""){return new Response(JSON.stringify(body),{status,headers:corsHeaders(origin)});}
+async function sha256Hex(value:string):Promise<string>{return hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))));}
+function randomHex(bytes=16):string{const data=crypto.getRandomValues(new Uint8Array(bytes));return hex(data);}
+function randomBearer(bytes=32):string{
+ const data=crypto.getRandomValues(new Uint8Array(bytes));let binary="";
+ for(const byte of data)binary+=String.fromCharCode(byte);
+ return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+}
+async function dbRpc(name:string,args:Record<string,unknown>):Promise<any>{
+ if(!SERVICE_ROLE_KEY)throw new Error("Supabase service role is not configured");
+ const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+name,{method:"POST",headers:{"apikey":SERVICE_ROLE_KEY,"authorization":"Bearer "+SERVICE_ROLE_KEY,"content-type":"application/json"},body:JSON.stringify(args)});
+ if(!response.ok)throw new Error("Database RPC failed: "+name);
+ return await response.json();
+}
+async function dbSelect(path:string):Promise<any[]>{
+ if(!SERVICE_ROLE_KEY)throw new Error("Supabase service role is not configured");
+ const response=await fetch(SUPABASE_URL+"/rest/v1/"+path,{headers:{"apikey":SERVICE_ROLE_KEY,"authorization":"Bearer "+SERVICE_ROLE_KEY}});
+ if(!response.ok)throw new Error("Database query failed");
+ return await response.json();
+}
+function isAdmin(userId:number):boolean{return ADMIN_TELEGRAM_IDS.has(String(userId));}
+async function issueLinkCode(userId:number):Promise<string>{
+ const code=randomHex(8).toUpperCase();
+ const created=await dbRpc("create_telegram_link_code",{p_code_hash:await sha256Hex(code),p_telegram_user_id:userId,p_expires_at:new Date(Date.now()+LINK_CODE_TTL_SECONDS*1000).toISOString()});
+ if(created!==true)throw new Error("link_code_rate_limited");
+ return code;
+}
+async function claimLinkCode(code:string,deviceLabel:string):Promise<{token:string;userId:number;expiresAt:string}>{
+ const normalized=code.trim().toUpperCase();
+ if(!/^[A-F0-9]{16}$/.test(normalized))throw new Error("invalid_link_code");
+ const userId=await dbRpc("consume_telegram_link_code",{p_code_hash:await sha256Hex(normalized)});
+ if(!Number.isSafeInteger(Number(userId))||Number(userId)<=0)throw new Error("invalid_or_expired_link_code");
+ const token=randomBearer(),expiresAt=new Date(Date.now()+DEVICE_TOKEN_TTL_SECONDS*1000).toISOString();
+ await dbRpc("create_linked_device",{p_token_hash:await sha256Hex(token),p_telegram_user_id:Number(userId),p_device_label:deviceLabel.slice(0,64)||"Android",p_expires_at:expiresAt});
+ return {token,userId:Number(userId),expiresAt};
+}
+async function entitlementForUser(userId:number):Promise<Record<string,unknown>>{
+ if(isAdmin(userId))return {telegram_user_id:userId,is_premium:true,is_admin:true,premium_expires_at:null,source:"admin"};
+ const rows=await dbSelect("premium_entitlements?telegram_user_id=eq."+encodeURIComponent(String(userId))+"&select=status,expires_at,source&limit=1");
+ const row=rows[0];
+ const active=Boolean(row&&row.status==="active"&&(!row.expires_at||Date.parse(row.expires_at)>Date.now()));
+ return {telegram_user_id:userId,is_premium:active,is_admin:false,premium_expires_at:row?.expires_at??null,source:row?.source??null};
+}
+async function entitlementForDevice(token:string):Promise<Record<string,unknown>>{
+ if(!token||token.length>256)throw new Error("invalid_device_token");
+ const rows=await dbRpc("get_device_entitlement",{p_token_hash:await sha256Hex(token)});
+ const row=Array.isArray(rows)?rows[0]:rows;
+ if(!row||!row.telegram_user_id)throw new Error("device_not_linked");
+ const base=await entitlementForUser(Number(row.telegram_user_id));
+ return {...base,device_linked:true,device_premium:Boolean(base.is_premium)};
+}
+async function handlePremiumApi(req:Request,origin:string):Promise<Response>{
+ if(origin&&!APP_ORIGINS.has(origin))return apiJson({error:"origin_not_allowed"},403,origin);
+ let body:Record<string,unknown>;try{body=await req.json();}catch{return apiJson({error:"invalid_json"},400,origin);}
+ if(body.action==="claim_link"){
+  const code=typeof body.code==="string"?body.code:"";
+  const label=typeof body.device_label==="string"?body.device_label:"Android";
+  try{const linked=await claimLinkCode(code,label);return apiJson({ok:true,device_token:linked.token,telegram_user_id:linked.userId,expires_at:linked.expiresAt},200,origin);}
+  catch(error){const message=error instanceof Error?error.message:"link_failed";return apiJson({error:message==="link_code_rate_limited"?"please_wait_before_requesting_another_code":message},message==="link_code_rate_limited"?429:400,origin);}
+ }
+ if(body.action==="premium_status"){
+  const auth=req.headers.get("authorization")??"";
+  const bearer=auth.startsWith("Bearer ")?auth.slice(7):"";
+  try{
+   if(bearer)return apiJson({ok:true,...await entitlementForDevice(bearer)},200,origin);
+   const initData=typeof body.initData==="string"?body.initData:"";
+   const user=await verifyTelegramInitData(initData);
+   if(!user)return apiJson({error:"unauthorized"},401,origin);
+   return apiJson({ok:true,...await entitlementForUser(user.id)},200,origin);
+  }catch{return apiJson({error:"premium_status_unavailable"},503,origin);}
+ }
+ return apiJson({error:"unknown_action"},400,origin);
+}
+
 async function sendUserFile(req:Request):Promise<Response>{
  const origin=req.headers.get("origin")??"";
  if(origin!==WEB_APP_ORIGIN)return json({error:"origin_not_allowed"},403);
@@ -80,6 +166,9 @@ async function sendUserFile(req:Request):Promise<Response>{
  if(form.get("action")!=="send_file")return json({error:"invalid_action"},400,origin);
  const initData=form.get("initData");if(typeof initData!=="string")return json({error:"unauthorized"},401,origin);
  const user=await verifyTelegramInitData(initData);if(!user)return json({error:"unauthorized"},401,origin);
+ let entitlement:Record<string,unknown>;
+ try{entitlement=await entitlementForUser(user.id);}catch{return json({error:"premium_status_unavailable"},503,origin);}
+ if(entitlement.is_premium!==true)return json({error:"premium_required"},403,origin);
  const purpose=form.get("purpose"),document=form.get("document");
  if(!(document instanceof File)||!document.size)return json({error:"missing_file"},400,origin);
  if(document.size>MAX_FILE_BYTES)return json({error:"file_too_large"},413,origin);
@@ -97,13 +186,14 @@ async function sendUserFile(req:Request):Promise<Response>{
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin")??"";
  if(req.method==="GET"){const token=new URL(req.url).searchParams.get("download");if(token)return await serveBrowserDownload(token);return json({service:"mamchkin-papchkin-telegram-bot",configured:Boolean(BOT_TOKEN&&WEBHOOK_SECRET),telegram_file_delivery:true,temporary_browser_download:true,download_link_ttl_seconds:DOWNLOAD_TTL_SECONDS,persistent_personal_media_storage:false,cloud_archive:false});}
- if(req.method==="OPTIONS"){if(origin!==WEB_APP_ORIGIN)return new Response(null,{status:403});return new Response(null,{status:204,headers:{"access-control-allow-origin":WEB_APP_ORIGIN,"access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"content-type","access-control-max-age":"600","vary":"Origin"}});}
+ if(req.method==="OPTIONS"){if(!APP_ORIGINS.has(origin))return new Response(null,{status:403});return new Response(null,{status:204,headers:{"access-control-allow-origin":origin,"access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"content-type, authorization","access-control-max-age":"600","vary":"Origin"}});}
  if(req.method!=="POST")return json({error:"Method not allowed"},405);
  if(!BOT_TOKEN||!WEBHOOK_SECRET)return json({error:"Bot secrets are not configured"},503);
  const contentType=req.headers.get("content-type")??"";
  if(contentType.toLowerCase().startsWith("multipart/form-data"))return await sendUserFile(req);
  const setupKey=req.headers.get("x-setup-key")??"";
  if(safeEqual(setupKey,WEBHOOK_SECRET)){try{const result=await telegram("setWebhook",{url:FUNCTION_URL,secret_token:WEBHOOK_SECRET,allowed_updates:["message","edited_message"],drop_pending_updates:false});return json({ok:true,webhook:result.result});}catch{return json({error:"Telegram webhook setup failed. Check bot token and secret format."},502);}}
+ if((req.headers.get("content-type")??"").toLowerCase().includes("application/json")&&!req.headers.has("x-telegram-bot-api-secret-token"))return await handlePremiumApi(req,origin);
  const suppliedSecret=req.headers.get("x-telegram-bot-api-secret-token")??"";
  if(!safeEqual(suppliedSecret,WEBHOOK_SECRET))return json({error:"Unauthorized"},401);
  let update:Record<string,any>;try{update=await req.json();}catch{return json({error:"Invalid JSON"},400);}
@@ -116,6 +206,16 @@ Deno.serve(async(req:Request)=>{
   case "/about":reply="МАМЧКИН & ПАПЧКИН — семейная игра, дополнительные колоды и интерактивная книга воспоминаний. ❤️";break;
   case "/language":reply="Выбор языка доступен в настройках приложения.";break;
   case "/privacy":reply="Конфиденциальность ❤️\n\nЗаметки, фото, видео и аудио по умолчанию хранятся на устройстве. При экспорте выбранная книга или VIP-карточка по подтверждению отправляется через Supabase транзитом в этот чат. Supabase не сохраняет копию в Storage или базе данных; Telegram получает и хранит отправленный документ в чате. Для открытия книги в Safari приложение может создать временную ссылку на файл Telegram, действующую 10 минут; отдельная копия в Supabase не создаётся.";break;
+  case "/link":{
+   if(message.chat?.type!=="private"||!message.from?.id||Number(message.from.id)!==Number(chatId)){reply="Для безопасной привязки откройте личный чат с ботом и отправьте /link.";break;}
+   try{
+    const code=await issueLinkCode(Number(message.from.id));
+    reply="Привязка Android 📱\n\n1. Откройте приложение Мамчкин & Папчкин на Android.\n2. Выберите «Связать с Telegram».\n3. Введите этот одноразовый код:\n\n"+code+"\n\nКод действует 10 минут и используется один раз. Не отправляйте его другим людям.";
+   }catch(error){
+    reply=error instanceof Error&&error.message==="link_code_rate_limited"?"Подождите 30 секунд и запросите новый код командой /link.":"Не удалось создать код привязки. Попробуйте позже.";
+   }
+   break;
+  }
   default:reply="Чтобы начать, отправьте /start. ❤️";
  }
  try{await telegram("sendMessage",{chat_id:chatId,text:reply,...(replyMarkup?{reply_markup:replyMarkup}:{})});return json({ok:true});}catch{return json({error:"Could not send Telegram reply"},502);}

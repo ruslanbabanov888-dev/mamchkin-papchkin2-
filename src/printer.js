@@ -4,6 +4,7 @@ import { Share } from '@capacitor/share';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 const DocumentSaver = registerPlugin('DocumentSaver');
+const PremiumSecureStorage = registerPlugin('PremiumSecureStorage');
 
 // MP_PRINTER_DIAG_V1 — лёгкий журнал диагностики последнего вызова
 // saveBlob/saveHtml. Нужен, чтобы увидеть на самом телефоне (без подключения
@@ -252,6 +253,12 @@ async function shareBlob(blob, fileName = 'Семейная книга.zip', mim
   }
   throw new Error('На этом устройстве системная отправка файлов не поддерживается.');
 }
+window.MPPremiumSecureStorage = {
+  setToken: token => PremiumSecureStorage.setToken({ token }),
+  getToken: () => PremiumSecureStorage.getToken(),
+  clearToken: () => PremiumSecureStorage.clearToken()
+};
+
 window.MPPrinter = {
   version: 'MP_PRINTER_V4_DIAG',
   saveBlob,

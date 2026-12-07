@@ -32,8 +32,8 @@ assert.ok(privacy.includes('временно обрабатывает файл �
 assert.ok(edge.includes('verifyTelegramInitData')&&edge.includes('sendDocument'));
 assert.ok(edge.includes('persistent_personal_media_storage:false')&&edge.includes('cloud_archive:false'));
 assert.ok(!edge.includes('.storage.from(')&&!edge.includes('.insert('));
-const calls=[];let handler;const token='123456:TEST_TOKEN';
-const sandbox={Deno:{env:{get:k=>k==='TELEGRAM_BOT_TOKEN'?token:k==='TELEGRAM_WEBHOOK_SECRET'?'test-secret':''},serve:f=>{handler=f}},TextEncoder,TextDecoder,URL,URLSearchParams,Request,Response,FormData,File,Blob,crypto:webcrypto,Date,Math,JSON,String,Number,Array,Error,Uint8Array,Promise,console:{log(){},error(){}},btoa,atob,fetch:async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify({ok:true,result:{message_id:77,document:{file_id:'test-file-id'}}}));}};
+const calls=[];let handler,premiumActive=true;const token='123456:TEST_TOKEN';
+const sandbox={Deno:{env:{get:k=>k==='TELEGRAM_BOT_TOKEN'?token:k==='TELEGRAM_WEBHOOK_SECRET'?'test-secret':k==='SUPABASE_URL'?'https://project.supabase.co':k==='SUPABASE_SERVICE_ROLE_KEY'?'service-role-test':''},serve:f=>{handler=f}},TextEncoder,TextDecoder,URL,URLSearchParams,Request,Response,FormData,File,Blob,crypto:webcrypto,Date,Math,JSON,String,Number,Array,Error,Uint8Array,Promise,console:{log(){},error(){}},btoa,atob,fetch:async(url,options)=>{calls.push({url,options});if(String(url).includes('/rest/v1/premium_entitlements?'))return new Response(JSON.stringify(premiumActive?[{status:'active',expires_at:null,source:'test'}]:[]));if(String(url).includes('api.telegram.org'))return new Response(JSON.stringify({ok:true,result:{message_id:77,document:{file_id:'test-file-id'}}}));throw new Error('Unexpected fetch: '+url);}};
 const compiled=await transform(edge.replace(/^import .*;\s*/m,''),{loader:'ts',target:'es2022'});
 await runInNewContext('(async()=>{'+compiled.code+'})()',sandbox);
 assert.equal(typeof handler,'function');
@@ -52,6 +52,11 @@ const docs=calls.filter(c=>String(c.url).endsWith('/sendDocument'));assert.equal
 const browserForm=new FormData();browserForm.set('action','send_file');browserForm.set('initData',initData);browserForm.set('purpose','browser-book');browserForm.set('document',new File(['<html>browser family book</html>'],'Safari.html',{type:'text/html'}));
 const browserDelivered=await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot',{method:'POST',headers:{origin:'https://ruslanbabanov888-dev.github.io'},body:browserForm}));
 assert.equal(browserDelivered.status,200);const browserPayload=await browserDelivered.json();assert.ok(browserPayload.download_url.includes('?download='));assert.equal(browserPayload.expires_in,600);
+premiumActive=false;
+const deniedForm=new FormData();deniedForm.set('action','send_file');deniedForm.set('initData',initData);deniedForm.set('purpose','vip-card');deniedForm.set('document',new File(['png-placeholder'],'VIP.png',{type:'image/png'}));
+const denied=await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot',{method:'POST',headers:{origin:'https://ruslanbabanov888-dev.github.io'},body:deniedForm}));
+assert.equal(denied.status,403);assert.equal((await denied.json()).error,'premium_required');
+premiumActive=true;
 const expired=await handler(new Request(browserPayload.download_url+'tampered'));assert.equal(expired.status,410);
 const bad=new FormData();bad.set('action','send_file');bad.set('initData','user=%7B%22id%22%3A987654321%7D&hash=bad');bad.set('purpose','book');bad.set('document',new File(['x'],'bad.html',{type:'text/html'}));
 const rejected=await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot',{method:'POST',headers:{origin:'https://ruslanbabanov888-dev.github.io'},body:bad}));assert.equal(rejected.status,401);
