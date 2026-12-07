@@ -22,7 +22,7 @@
     const android=native();
     return '<section class="card" id="mp-premium-account" style="margin:14px 0;padding:14px;border:1px solid rgba(205,164,94,.35);border-radius:14px">'
       +'<h2>'+t('title')+'</h2><p class="mu" id="mp-premium-status">'+t('working')+'</p>'
-      +(android?'<p class="mu">'+t('how')+'</p><input id="mp-premium-code" inputmode="text" autocomplete="one-time-code" maxlength="16" placeholder="'+t('placeholder')+'" style="text-transform:uppercase"><button class="b" onclick="MPPremiumAccount.link()">'+t('connect')+'</button>':'')
+      +(android?'<p class="mu">'+t('how')+'</p><input id="mp-premium-code" inputmode="text" autocomplete="one-time-code" maxlength="16" placeholder="'+t('placeholder')+'" style="text-transform:uppercase"><button id="mp-premium-link-button" class="b" onclick="MPPremiumAccount.link()">'+t('connect')+'</button>':'')
       +'</section>';
   }
   const statusState={isPremium:false,isAdmin:false,telegramUserId:null,expiresAt:null,linked:false,checked:false};
@@ -47,13 +47,19 @@
       if(status)status.textContent=result.is_admin?t('admin'):result.is_premium?t('active'):native()?t('linked')+' '+t('inactive'):t('inactive');
     }catch(_){publish(null);if(status)status.textContent=t('error');}
   }
+  let linkInFlight=false;
   async function link(){
+    if(linkInFlight)return;
     const status=document.getElementById('mp-premium-status');
     const field=document.getElementById('mp-premium-code');
+    const button=document.getElementById('mp-premium-link-button');
     const code=String(field?.value||'').trim().toUpperCase();
     if(!/^[A-F0-9]{16}$/.test(code)){if(status)status.textContent=t('badCode');return;}
     const storage=window.MPPremiumSecureStorage;
     if(!storage?.setToken){if(status)status.textContent=t('storage');return;}
+    linkInFlight=true;
+    if(button)button.disabled=true;
+    if(field)field.disabled=true;
     if(status)status.textContent=t('working');
     try{
       const result=await post({action:'claim_link',code,device_label:'Android'});
@@ -63,6 +69,11 @@
       if(status)status.textContent=t('linkedOk');
       await refresh();
     }catch(_){if(status)status.textContent=t('linkError');}
+    finally{
+      linkInFlight=false;
+      if(button)button.disabled=false;
+      if(field)field.disabled=false;
+    }
   }
   async function requireAccess(){
     await refresh();
