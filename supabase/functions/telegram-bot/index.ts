@@ -74,7 +74,7 @@ async function serveBrowserDownload(token:string):Promise<Response>{
 
 const SUPABASE_URL=Deno.env.get("SUPABASE_URL")??"https://hfjfjmkvqdqmdkcdeoxj.supabase.co";
 const SERVICE_ROLE_KEY=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
-const ADMIN_TELEGRAM_IDS=new Set((Deno.env.get("PREMIUM_ADMIN_TELEGRAM_IDS")??"").split(",").map(v=>v.trim()).filter(v=>/^\\d{1,20}$/.test(v)));
+const ADMIN_TELEGRAM_IDS=new Set((Deno.env.get("PREMIUM_ADMIN_TELEGRAM_IDS")??"").split(",").map(v=>v.trim()).filter(v=>/^\d{1,20}$/.test(v)));
 const LINK_CODE_TTL_SECONDS=10*60;
 const DEVICE_TOKEN_TTL_SECONDS=365*24*60*60;
 const APP_ORIGINS=new Set([WEB_APP_ORIGIN,"https://localhost","http://localhost","capacitor://localhost","ionic://localhost"]);
@@ -89,7 +89,7 @@ function randomHex(bytes=16):string{const data=crypto.getRandomValues(new Uint8A
 function randomBearer(bytes=32):string{
  const data=crypto.getRandomValues(new Uint8Array(bytes));let binary="";
  for(const byte of data)binary+=String.fromCharCode(byte);
- return btoa(binary).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"");
+ return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
 }
 async function dbRpc(name:string,args:Record<string,unknown>):Promise<any>{
  if(!SERVICE_ROLE_KEY)throw new Error("Supabase service role is not configured");
@@ -203,6 +203,16 @@ Deno.serve(async(req:Request)=>{
   case "/about":reply="МАМЧКИН & ПАПЧКИН — семейная игра, дополнительные колоды и интерактивная книга воспоминаний. ❤️";break;
   case "/language":reply="Выбор языка доступен в настройках приложения.";break;
   case "/privacy":reply="Конфиденциальность ❤️\n\nЗаметки, фото, видео и аудио по умолчанию хранятся на устройстве. При экспорте выбранная книга или VIP-карточка по подтверждению отправляется через Supabase транзитом в этот чат. Supabase не сохраняет копию в Storage или базе данных; Telegram получает и хранит отправленный документ в чате. Для открытия книги в Safari приложение может создать временную ссылку на файл Telegram, действующую 10 минут; отдельная копия в Supabase не создаётся.";break;
+  case "/link":{
+   if(message.chat?.type!=="private"||!message.from?.id||Number(message.from.id)!==Number(chatId)){reply="Для безопасной привязки откройте личный чат с ботом и отправьте /link.";break;}
+   try{
+    const code=await issueLinkCode(Number(message.from.id));
+    reply="Привязка Android 📱\\n\\n1. Откройте приложение Мамчкин & Папчкин на Android.\\n2. Выберите «Связать с Telegram».\\n3. Введите этот одноразовый код:\\n\\n"+code+"\\n\\nКод действует 10 минут и используется один раз. Не отправляйте его другим людям.";
+   }catch(error){
+    reply=error instanceof Error&&error.message==="link_code_rate_limited"?"Подождите 30 секунд и запросите новый код командой /link.":"Не удалось создать код привязки. Попробуйте позже.";
+   }
+   break;
+  }
   default:reply="Чтобы начать, отправьте /start. ❤️";
  }
  try{await telegram("sendMessage",{chat_id:chatId,text:reply,...(replyMarkup?{reply_markup:replyMarkup}:{})});return json({ok:true});}catch{return json({error:"Could not send Telegram reply"},502);}
