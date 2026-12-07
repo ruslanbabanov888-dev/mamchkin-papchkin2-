@@ -18,6 +18,8 @@ assert.ok(edge.includes('consume_telegram_link_code'));
 assert.ok(edge.includes('create_linked_device'));
 assert.ok(edge.includes('get_device_entitlement'));
 assert.ok(edge.includes('verifyTelegramInitData'));
+assert.ok(edge.includes('premium_required'), 'Server-side file export must require Premium');
+assert.ok(edge.includes('entitlement.is_premium!==true'), 'Client flags must not bypass export entitlement');
 assert.ok(edge.includes('crypto.getRandomValues'));
 assert.ok(edge.includes('SHA-256'));
 assert.ok(migration.includes('enable row level security'));
@@ -29,6 +31,7 @@ assert.ok(securePlugin.includes('AndroidKeyStore') && securePlugin.includes('AES
 assert.ok(securePlugin.includes('setToken') && securePlugin.includes('getToken') && securePlugin.includes('clearToken'));
 assert.ok(printer.includes("registerPlugin('PremiumSecureStorage')"));
 assert.ok(accountUi.includes("action:'claim_link'") && accountUi.includes("action:'premium_status'"));
+assert.ok(accountUi.includes('requireAccess') && accountUi.includes('statusState.isPremium'));
 assert.ok(html.includes('<script src="premium-account.js"></script>') && html.includes('settingsHtml'));
 
 const calls = [];
