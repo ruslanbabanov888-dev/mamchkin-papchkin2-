@@ -166,6 +166,9 @@ async function sendUserFile(req:Request):Promise<Response>{
  if(form.get("action")!=="send_file")return json({error:"invalid_action"},400,origin);
  const initData=form.get("initData");if(typeof initData!=="string")return json({error:"unauthorized"},401,origin);
  const user=await verifyTelegramInitData(initData);if(!user)return json({error:"unauthorized"},401,origin);
+ let entitlement:Record<string,unknown>;
+ try{entitlement=await entitlementForUser(user.id);}catch{return json({error:"premium_status_unavailable"},503,origin);}
+ if(entitlement.is_premium!==true)return json({error:"premium_required"},403,origin);
  const purpose=form.get("purpose"),document=form.get("document");
  if(!(document instanceof File)||!document.size)return json({error:"missing_file"},400,origin);
  if(document.size>MAX_FILE_BYTES)return json({error:"file_too_large"},413,origin);
