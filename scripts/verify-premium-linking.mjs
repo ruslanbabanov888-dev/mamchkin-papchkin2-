@@ -79,7 +79,7 @@ const sandbox = {
       storedDeviceHash = body.p_token_hash;
       assert.equal(body.p_telegram_user_id, 987654321);
       assert.equal(body.p_token_hash.length, 64);
-      return new Response('null');
+      return new Response(null, { status: 204 });
     }
     if (target.includes('/rpc/get_device_entitlement')) {
       return new Response(JSON.stringify([{ telegram_user_id: 987654321, is_premium: false, premium_expires_at: null, is_admin: false }]));
