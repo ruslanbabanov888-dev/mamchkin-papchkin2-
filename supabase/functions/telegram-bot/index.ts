@@ -235,7 +235,7 @@ Deno.serve(async(req:Request)=>{
   case "/help":reply="МАМЧКИН & ПАПЧКИН ❤️\\n\\nВыберите нужный раздел в меню ниже. Настройки языка находятся внутри приложения. Книги и VIP-карточки отправляются в этот чат только после подтверждения.";replyMarkup=mainMenuKeyboard();break;
   case "/about":reply="МАМЧКИН & ПАПЧКИН — семейная игра, дополнительные колоды и интерактивная книга воспоминаний. ❤️";replyMarkup=mainMenuKeyboard();break;
   case "/language":reply="Выбор языка доступен в настройках приложения.";replyMarkup=mainMenuKeyboard();break;
-  case "/privacy":reply="Конфиденциальность ❤️\n\nЛичные материалы по умолчанию хранятся на устройстве. Передача выбранных файлов в Telegram происходит только после подтверждения. Облачный архив личных материалов не создаётся.";replyMarkup=mainMenuKeyboard();break;
+  case "/privacy":reply="Конфиденциальность ❤️\n\nЗаметки, фото, видео и аудио по умолчанию хранятся на устройстве. При экспорте выбранная книга или VIP-карточка по подтверждению отправляется через Supabase транзитом в этот чат. Supabase не сохраняет копию в Storage или базе данных; Telegram получает и хранит отправленный документ в чате. Для открытия книги в Safari приложение может создать временную ссылку на файл Telegram, действующую 10 минут; отдельная копия в Supabase не создаётся.";replyMarkup=mainMenuKeyboard();break;
   case "/link":{
    if(message.chat?.type!=="private"||!message.from?.id||Number(message.from.id)!==Number(chatId)){reply="Для безопасной привязки откройте личный чат с ботом и отправьте /link.";break;}
    try{await sendLinkInstructions(Number(chatId),Number(message.from.id));return json({ok:true});}
