@@ -1,7 +1,7 @@
 // Мамчкин и Папчкин — Service Worker
 // Сетевой приоритет для страниц, кеш для статических ресурсов и офлайн-резерв.
 
-const CACHE = 'mamchkin-papchkin-v15';
+const CACHE = 'mamchkin-papchkin-v16';
 const LEGACY_CACHES = ['mamchkin-v3', 'mamchkin-v5', 'mamchkin-papchkin-v11'];
 
 const CORE_FILES = [
@@ -19,6 +19,11 @@ const OPTIONAL_FILES = [
   'h-team.jpg',
   'h-secret.jpg',
   'h-memories.jpg',
+  'E-h-main.jpg',
+  'E-h-waiting.jpg',
+  'E-h-team.jpg',
+  'E-h-secret.jpg',
+  'E-h-memories.jpg',
   'notes-calm.webp',
   'notes-dreamer.webp',
   'notes-storage.js',
