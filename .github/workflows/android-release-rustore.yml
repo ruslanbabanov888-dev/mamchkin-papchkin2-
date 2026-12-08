@@ -91,7 +91,7 @@ jobs:
           "$APKSIGNER" verify --verbose android/app/build/outputs/apk/release/app-release.apk
       - name: Prepare release files
         env:
-          VERSION: ${{ inputs.version || '1.0.7' }}
+          VERSION: ${{ inputs.version || '1.0.8' }}
         run: |
           set -euo pipefail
           mkdir -p release
@@ -100,9 +100,9 @@ jobs:
       - name: Upload signed release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mamchkin-papchkin-rustore-release-apk
+          name: mamchkin-papchkin-release-apk
           path: |
-            release/Mamchkin-Papchkin-${{ inputs.version || '1.0.7' }}.apk
+            release/Mamchkin-Papchkin-${{ inputs.version || '1.0.8' }}.apk
             release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
@@ -113,21 +113,13 @@ jobs:
           name: Мамчкин & Папчкин v${{ inputs.version || '1.0.8' }}
           generate_release_notes: true
           body: |
-            ## Что вошло в релиз
-
-            - Книга памяти: фотографии снова отображаются крупно, с сохранением пропорций и в пределах страницы. Книга заметок: фотографии имеют средний размер (до 360 × 300 px), целиком помещаются на странице и не обрезаются — в просмотре и скачиваемом HTML.
-            - Режим сохранения: закрытый конверт с круглой восковой печатью «Опечатано» / «Введите пароль»; нажатие на печать открывает соответствующее письмо, новые письма по умолчанию защищены паролем.
-            - Секретный уровень: перед каждым испытанием выбирается исполнитель — Мамчкин или Папчкин; нет отдельного переключения ходов «Игрок 1 / Игрок 2».
-            - VIP-абонементы: независимое редактирование даты начала и окончания, а также лимита использований; купоны по умолчанию получают полноценный календарный период, а не один день. Абонемент нельзя использовать до даты начала или после даты окончания.
-            - Книга памяти и книга заметок остаются отдельными интерактивными книгами; личные записи и медиа хранятся локально на устройстве.
-            - Английская локализация интерфейса и дополнительные колоды.
-            - Привязка Android к Telegram-аккаунту одноразовым кодом для проверки единого Premium-доступа.
-            - Обновлённое меню Telegram-бота с переходом к игре и инструкции по установке Android APK.
-            - Все изменения включены в основную ветку main.
-
-            APK собран как Release и проверен Android apksigner. Перед распространением рекомендуется проверить установку и обновление на целевом устройстве.
+            ## What's included
+            - English interface and additional decks.
+            - Telegram account linking for shared Premium access.
+            - Updated Telegram bot menu and Android installation guide.
+            - Silver crowned MP app identity.
           files: |
-            release/Mamchkin-Papchkin-${{ inputs.version || '1.0.7' }}.apk
+            release/Mamchkin-Papchkin-${{ inputs.version || '1.0.8' }}.apk
             release/SHA256SUMS.txt
       - name: Remove temporary signing key
         if: always()
