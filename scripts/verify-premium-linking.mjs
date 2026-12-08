@@ -15,7 +15,7 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 assert.ok(edge.includes('mainMenuKeyboard'), 'Bot /start must render the block-style main menu');
 assert.ok(edge.includes('android.html'), 'Bot main menu must link to Android APK instructions');
 assert.ok(edge.includes('setChatMenuButton'), 'Telegram chat menu must expose the Mini App launch button');
-assert.ok(edge.includes('allowed_updates:["message","edited_message","callback_query"]'), 'Webhook must receive menu callback queries');
+assert.ok(edge.includes('allowed_updates:["message","edited_message","callback_query","pre_checkout_query"]'), 'Webhook must receive menu callbacks and payment pre-checkout updates');
 assert.ok(edge.includes('handleMenuCallback'), 'Inline menu callbacks must be handled');
 assert.ok(edge.includes('PREMIUM_ADMIN_TELEGRAM_IDS'));
 assert.ok(edge.includes('subscription_period:PREMIUM_PERIOD_SECONDS'));
