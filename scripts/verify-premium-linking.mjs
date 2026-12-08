@@ -15,9 +15,16 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 assert.ok(edge.includes('mainMenuKeyboard'), 'Bot /start must render the block-style main menu');
 assert.ok(edge.includes('android.html'), 'Bot main menu must link to Android APK instructions');
 assert.ok(edge.includes('setChatMenuButton'), 'Telegram chat menu must expose the Mini App launch button');
-assert.ok(edge.includes('allowed_updates:["message","edited_message","callback_query"]'), 'Webhook must receive menu callback queries');
+assert.ok(edge.includes('allowed_updates:["message","edited_message","callback_query","pre_checkout_query"]'), 'Webhook must receive menu callbacks and payment pre-checkout updates');
 assert.ok(edge.includes('handleMenuCallback'), 'Inline menu callbacks must be handled');
 assert.ok(edge.includes('PREMIUM_ADMIN_TELEGRAM_IDS'));
+assert.ok(edge.includes('subscription_period:PREMIUM_PERIOD_SECONDS'));
+assert.ok(edge.includes('PREMIUM_STARS_PRICE=199'));
+assert.ok(edge.includes('answerPreCheckout'));
+assert.ok(edge.includes('recordSuccessfulPayment'));
+assert.ok(edge.includes('editUserStarSubscription'));
+assert.ok(accountUi.includes("action:'create_invoice'") && accountUi.includes('MPPremiumAccount.subscribe'));
+assert.ok(accountUi.includes('cancelSubscription'));
 assert.ok(edge.includes('create_telegram_link_code'));
 assert.ok(edge.includes('consume_telegram_link_code'));
 assert.ok(edge.includes('create_linked_device'));
@@ -68,6 +75,7 @@ const sandbox = {
     if (target.includes('api.telegram.org')) {
       const method = target.split('/').pop();
       if (method === 'sendMessage') return new Response(JSON.stringify({ ok: true, result: { message_id: 9 } }));
+      if (method === 'createInvoiceLink') { const invoice=JSON.parse(options.body); calls.push({url:'captured-invoice',options:{body:JSON.stringify(invoice)}}); return new Response(JSON.stringify({ok:true,result:'https://t.me/$TEST_INVOICE'})); }
       return new Response(JSON.stringify({ ok: true, result: true }));
     }
     if (target.includes('/rpc/create_telegram_link_code')) {
@@ -88,6 +96,8 @@ const sandbox = {
       assert.equal(body.p_token_hash.length, 64);
       return new Response(null, { status: 204 });
     }
+    if (target.includes('/rpc/record_telegram_stars_payment')) return new Response('true');
+    if (target.includes('/rpc/mark_telegram_stars_subscription_cancelled')) return new Response(null,{status:204});
     if (target.includes('/rpc/get_device_entitlement')) {
       return new Response(JSON.stringify([{ telegram_user_id: 987654321, is_premium: false, premium_expires_at: null, is_admin: false }]));
     }
@@ -142,6 +152,19 @@ const spoof = await handler(new Request('https://project.supabase.co/functions/v
   body: JSON.stringify({ action: 'premium_status', telegram_user_id: 987654321, is_admin: true })
 }));
 assert.equal(spoof.status, 401, 'Client-supplied Telegram IDs/admin flags must not grant Premium');
+
+const premiumMenu = await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot', {method:'POST',headers:{'content-type':'application/json','x-telegram-bot-api-secret-token':webhookSecret},body:JSON.stringify({callback_query:{id:'cb-premium',data:'menu:premium',from:{id:123456789},message:{message_id:12,chat:{id:123456789,type:'private'}}}})}));
+assert.equal(premiumMenu.status,200);
+const invoiceCall=calls.find(c=>c.url==='captured-invoice');
+const invoice=JSON.parse(invoiceCall.options.body);
+assert.equal(invoice.currency,'XTR');assert.equal(invoice.prices[0].amount,199);assert.equal(invoice.subscription_period,2592000);
+const preCheckout=await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot',{method:'POST',headers:{'content-type':'application/json','x-telegram-bot-api-secret-token':webhookSecret},body:JSON.stringify({pre_checkout_query:{id:'pre-1',from:{id:123456789},currency:'XTR',total_amount:199,invoice_payload:invoice.payload}})}));
+assert.equal(preCheckout.status,200);
+const preCall=calls.filter(c=>c.url.endsWith('/answerPreCheckoutQuery')).at(-1);
+assert.equal(JSON.parse(preCall.options.body).ok,true);
+const paymentUpdate=await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot',{method:'POST',headers:{'content-type':'application/json','x-telegram-bot-api-secret-token':webhookSecret},body:JSON.stringify({message:{chat:{id:123456789,type:'private'},from:{id:123456789},successful_payment:{currency:'XTR',total_amount:199,invoice_payload:invoice.payload,is_recurring:true,is_first_recurring:true,subscription_expiration_date:Math.floor(Date.now()/1000)+2592000,telegram_payment_charge_id:'test-charge-1'}}})}));
+assert.equal(paymentUpdate.status,200);
+assert.equal((await paymentUpdate.json()).payment_recorded,true);
 
 const blockedOrigin = await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot', {
   method: 'POST',
