@@ -17,6 +17,7 @@ const files = [
   'vip-passes.js',
   'time-capsule.js',
   'emblem.png',
+  'icon-silver.svg',
   'h-waiting.jpg',
   'h-team.jpg',
   'h-secret.jpg',
