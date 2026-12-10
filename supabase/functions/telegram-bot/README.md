@@ -40,7 +40,8 @@ The function intentionally has `verify_jwt = false` because Telegram sends webho
 
 ## Premium payments
 
-- One recurring Premium subscription: 199 Telegram Stars (`XTR`) per 30 days (`subscription_period = 2592000`).
+- New recurring Premium subscriptions: 99 Telegram Stars (`XTR`) per 30 days (`subscription_period = 2592000`).
+- Legacy recurring subscriptions originally created at 199 Stars remain accepted for renewal processing; Telegram controls their existing renewal terms. New invoices are always issued at 99 Stars.
 - Invoice links are created server-side with a signed, user-bound payload. The pre-checkout handler verifies Telegram user ID, currency, amount, and signature before approving the payment.
 - `successful_payment` updates are validated and recorded in a private `premium_payments` ledger. A database RPC makes charge processing idempotent and updates the server-authoritative entitlement expiry.
 - Renewals extend the entitlement using Telegram's `subscription_expiration_date`; client-side payment flags are never trusted.
