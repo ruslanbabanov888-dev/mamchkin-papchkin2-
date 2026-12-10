@@ -118,7 +118,7 @@ jobs:
             - Telegram account linking for shared Premium access.
             - Updated Telegram bot menu and Android installation guide.
             - Silver crowned MP app identity with a deep navy adaptive launcher background.
-            - Recurring Premium subscription: 199 Telegram Stars per 30 days.
+            - Recurring Premium subscription: 99 Telegram Stars per 30 days.
           files: |
             release/Mamchkin-Papchkin-${{ inputs.version || '1.1.0' }}.apk
             release/SHA256SUMS.txt
