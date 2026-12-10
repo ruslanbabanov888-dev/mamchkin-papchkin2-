@@ -167,6 +167,8 @@ assert.equal(paymentUpdate.status,200);
 assert.equal((await paymentUpdate.json()).payment_recorded,true);
 const legacyRenewal=await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot',{method:'POST',headers:{'content-type':'application/json','x-telegram-bot-api-secret-token':webhookSecret},body:JSON.stringify({message:{chat:{id:123456789,type:'private'},from:{id:123456789},successful_payment:{currency:'XTR',total_amount:199,invoice_payload:invoice.payload,is_recurring:true,is_first_recurring:false,subscription_expiration_date:Math.floor(Date.now()/1000)+2592000,telegram_payment_charge_id:'test-charge-legacy'}}})}));
 assert.equal(legacyRenewal.status,200,'Legacy 199-Star recurring renewals must remain processable');
+const legacyRpcCall=calls.filter(c=>c.url.endsWith('/rpc/record_telegram_stars_payment')).at(-1);
+assert.equal(JSON.parse(legacyRpcCall.options.body).p_total_amount,199,'Legacy renewal amount must be recorded accurately');
 
 const blockedOrigin = await handler(new Request('https://project.supabase.co/functions/v1/telegram-bot', {
   method: 'POST',
